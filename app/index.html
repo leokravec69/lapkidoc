@@ -337,11 +337,36 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .astro-band__moon{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(243,189,53,.2);font-size:22px;line-height:1}
 .astro-band__text{flex:1;min-width:0}.astro-band__text b{display:block;font-size:15px;line-height:1.25}.astro-band__text span{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#d8e6d9}.astro-band__go{flex:none;background:#f3bd35;color:#103b2c;padding:8px 11px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}
 @media(max-width:380px){.astro-band{align-items:flex-start;flex-wrap:wrap;gap:9px;padding:12px}.astro-band__text{flex:1 1 180px}.astro-band__go{margin-left:49px}}
+
+/* Выставка 20 декабря: поиск по расписанию */
+.vyst{border:1px solid color-mix(in srgb,var(--accent) 30%,white);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 9%,white),var(--card) 55%)}
+.vyst-top{display:flex;gap:10px;align-items:flex-start;margin-bottom:6px}
+.vyst-ico{flex:none;width:42px;height:42px;border-radius:13px;display:grid;place-items:center;background:color-mix(in srgb,var(--accent) 14%,white);font-size:23px;line-height:1}
+.vyst h3{margin:0;font-size:19px;letter-spacing:-.2px}
+.vyst .note{margin:2px 0 0}
+.vyst label{margin-top:8px}
+.vyst input{margin-top:0;background:#fff}
+.vyst-out{margin-top:8px}
+.vyst-count{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--muted)}
+.vyst-hint,.vyst-none{margin:0;padding:8px 0 2px;font-size:14px;color:var(--muted)}
+.vyst-none{color:var(--ink)}
+.vyst-group{border-top:1px solid var(--line);padding:10px 0 8px}
+.vyst-when{display:flex;align-items:baseline;gap:8px}
+.vyst-time{font-size:23px;font-weight:800;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.vyst-ring{font-size:12px;font-weight:800;letter-spacing:.03em;text-transform:uppercase;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,white);padding:3px 8px;border-radius:999px}
+.vyst-block{font-size:14px;font-weight:650;margin-top:2px}
+.vyst-judge{font-size:12.5px;color:var(--muted);margin-top:1px}
+.vyst-breeds{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px}
+.vyst-breeds li{font-size:14px;line-height:1.35}
+.vyst-en{margin-left:4px;font-size:12px;color:var(--muted)}
+.vyst-n{display:inline-block;margin-left:4px;font-size:12px;color:var(--muted);font-weight:650;white-space:nowrap}
+.vyst-note{margin-top:10px}
+.vyst-note a{color:var(--accent);font-weight:650}
 </style>
 <script>function goal(){}</script>
 </head>
 <body>
-<header><div class="app-brand"><a href="https://leokravec69.github.io/lapkidoc">ЛАПКИ</a><small>Дневник питомца</small></div><div class="pets" id="pets"></div></header>
+<header><div class="app-brand"><a href="https://lapkidoc.ru">ЛАПКИ</a><small>Дневник питомца</small></div><div class="pets" id="pets"></div></header>
 <div id="storage-warning" role="alert" hidden><div id="storage-message"></div><button type="button" onclick="backup()">Скачать текущий дневник</button><button type="button" onclick="recoverRaw()">Скачать исходные данные</button><button type="button" onclick="document.getElementById('fileIn').click()">Загрузить копию</button></div>
 <main id="view"></main>
 <nav>
@@ -357,6 +382,7 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <input type="file" id="photoIn" accept="image/*" hidden>
 
+<script src="vystavka-20-12-2026.js"></script>
 <script>
 /* ============ СПРАВОЧНИКИ ============ */
 const KEY='lapki-v1';
@@ -525,10 +551,12 @@ function onbV(){
     <div class="feat"><div><b>💉</b>Прививки и обработки по графику</div><div><b>📅</b>Календарь событий</div><div><b>🔔</b>Напоминания в календаре телефона</div><div><b>⚖️</b>Вес, прогулки, заметки</div></div>
     ${installBanner()}
     ${astroBanner('Можно сначала узнать характер питомца — дневник не обязателен.')}
+    ${vystCard()}
     <button class="btn" onclick="OB={step:1,pet:newPet()};render()">Добавить питомца</button>
     <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button><a href="help.html" style="display:block;text-align:center;margin-top:14px;color:var(--accent);font-weight:650;text-decoration:none">📖 Как пользоваться</a></div>`;
   const p=OB.pet;
   return `<div class="onbw" style="padding-top:10px"><h1 style="font-size:26px">Знакомимся!</h1><p class="lead">Остальное можно заполнить потом</p>
+    ${vystCard()}
     ${astroBanner('Можно сначала узнать характер питомца — дневник не обязателен.')}
     <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${p.species===k?'on':''}" onclick="obKeep();OB.pet.species='${k}';render()"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
     <div class="photopick" role="button" tabindex="0" aria-label="Выбрать фото" onclick="obKeep();photoTarget='ob';document.getElementById('photoIn').click()">${p.photo?`<img src="${p.photo}">`:'📷<br>Фото'}</div>
@@ -542,13 +570,50 @@ function onbV(){
 function obKeep(){const g=id=>document.getElementById(id);if(!g('ob-name'))return;Object.assign(OB.pet,{name:g('ob-name').value.trim(),breed:g('ob-breed').value.trim(),sex:g('ob-sex').value,birth:g('ob-birth').value})}
 function obFinish(){obKeep();if(!OB.pet.name){toast('Как зовут питомца?');return}goal('pet_added');const previous=S.current;S.pets.push(OB.pet);S.current=OB.pet.id;if(!save()){S.pets.pop();S.current=previous;return;}tab='home';render();toast('Привет, '+OB.pet.name+'! 🐾')}
 
+/* --- Выставка 20 декабря: поиск по расписанию --- */
+let vystQuery='';
+function vystCard(){
+  if(!window.VYSTAVKA_API||!window.VYSTAVKA_API.isOpen(Date.now()))return '';
+  const opts=window.VYSTAVKA_API.suggestions().map(n=>`<option value="${esc(n)}"></option>`).join('');
+  return `<section class="card vyst" id="vystavka" aria-labelledby="vyst-title">
+    <div class="vyst-top"><span class="vyst-ico" aria-hidden="true">🐕</span><div><h3 id="vyst-title">Выставка 20 декабря</h3><p class="note">Найдите породу — покажем ринг и время старта.</p></div></div>
+    <label for="vyst-in">Порода</label>
+    <input id="vyst-in" type="search" list="vyst-list" autocomplete="off" placeholder="Например, пудель или вельш корги" value="${esc(vystQuery)}" oninput="vystInput(this.value)">
+    <datalist id="vyst-list">${opts}</datalist>
+    <div id="vyst-out" class="vyst-out" aria-live="polite">${vystRender(vystQuery)}</div>
+    <p class="note vyst-note">Данные — из расписания выставки 20.12.2026. <a href="https://lapkidoc.ru/downloads/vystavka-20-12-2026.pdf" target="_blank" rel="noopener">Полное расписание (PDF)</a></p>
+  </section>`;
+}
+function vystInput(v){
+  vystQuery=v;
+  const out=document.getElementById('vyst-out');
+  if(out)out.innerHTML=vystRender(v);
+}
+function vystRender(q){
+  q=String(q||'').trim();
+  if(!q)return '<p class="vyst-hint">Введите породу или выберите её из списка.</p>';
+  const found=window.VYSTAVKA_API?window.VYSTAVKA_API.search(q):[];
+  if(!found.length)return '<p class="vyst-none">Порода не найдена. Проверьте написание или откройте полное расписание по ссылке ниже.</p>';
+  const groups=[],byId={};
+  found.forEach(e=>{
+    if(!byId[e.blockId]){byId[e.blockId]={time:e.time,ring:e.ring,title:e.title,judge:e.judge,items:[]};groups.push(byId[e.blockId]);}
+    byId[e.blockId].items.push(e);
+  });
+  return `<p class="vyst-count">Найдено блоков: ${groups.length}</p>`+groups.map(g=>`<div class="vyst-group">
+    <div class="vyst-when"><span class="vyst-time">${esc(g.time)}</span><span class="vyst-ring">Ринг ${g.ring}</span></div>
+    <div class="vyst-block">${esc(g.title)}</div>
+    ${g.judge?`<div class="vyst-judge">Судья: ${esc(g.judge)}</div>`:''}
+    <ul class="vyst-breeds">${g.items.map(e=>`<li><b>${esc(e.ru)}</b>${e.en?` <span class="vyst-en">${esc(e.en)}</span>`:''}${e.n==null?'':` <span class="vyst-n">собак: ${e.n}</span>`}</li>`).join('')}</ul>
+  </div>`).join('');
+}
+
 /* --- Главная с виджетами --- */
 function homeV(){
   const p=P();const up=upcoming(p);const soon=up.filter(u=>u.date>today()&&diff(today(),u.date)<=30);
   return `${installBanner()}<div class="card hero"><div class="avatar">${petIcon(p)}</div>
     <div class="grow"><h2>${esc(p.name)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
     <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button></div></div></div>
-  ${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
+  ${vystCard()}${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
   <div class="card"><h3>Ближайшие 30 дней</h3>${soon.length?soon.map(upRow).join(''):`<div class="empty">Ничего не запланировано 🎉<br>Отметьте сделанную прививку или таблетку с повтором — следующая дата посчитается сама.</div>`}</div>`;
 }
 function ring(pct,col,inner){const r=42,c=2*Math.PI*r;pct=Math.max(0,Math.min(1,pct));
@@ -832,7 +897,7 @@ addEventListener('appinstalled',()=>{goal('app_installed');deferredPrompt=null;r
 if(STANDALONE){try{if(!localStorage.getItem('lapki-installed')){localStorage.setItem('lapki-installed','1');goal('app_installed')}}catch(e){}}
 function installBanner(){
   if(STANDALONE)return '';
-  if(location.protocol==='file:')return '<p class="note">Автономный файл. Для установки PWA откройте leokravec69.github.io/lapkidoc.</p>';
+  if(location.protocol==='file:')return '<p class="note">Автономный файл. Для установки PWA откройте lapkidoc.ru.</p>';
   return `<button type="button" class="inst" onclick="installApp()"><span class="ie">📲</span><span class="grow"><b>Установить приложение</b><span class="s">После первого запуска доступно без сети</span></span><span class="ib">Установить</span></button>`;
 }
 function installApp(){

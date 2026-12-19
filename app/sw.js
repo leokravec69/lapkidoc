@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='lapki-release-v6';
+const CACHE='lapki-release-v7';
 const root=new URL('./',self.registration.scope);
-const files=new Set(['','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png','help.html']);
+const files=new Set(['','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png','help.html','vystavka-20-12-2026.js']);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll([...files].map(name=>new Request(new URL(name,root),{credentials:'same-origin',cache:'reload'})));

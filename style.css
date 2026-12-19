@@ -232,3 +232,33 @@ footer a { color:#e4ebdf; text-decoration:underline; text-underline-offset:4px }
   *,*::before,*::after { transition:none!important; animation:none!important }
 }
 .art.cat .cover-link { position:absolute; top:5%; left:50%; transform:translateX(-50%); height:90% }
+
+[hidden] { display:none!important }
+
+/* Выставка 20 декабря: поиск по расписанию */
+.vyst-section .intro { max-width:62ch }
+.vyst-card { max-width:780px; padding:clamp(18px,2.4vw,30px); background:var(--paper); border:1px solid var(--line); border-radius:var(--radius); box-shadow:0 10px 30px #103b2c0a }
+.vyst-card label { display:block; margin:0 0 7px; font-size:13px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--green) }
+.vyst-card input { width:100%; font:inherit; font-size:17px; padding:13px 14px; border:1px solid var(--line); border-radius:13px; background:#fff; color:var(--ink) }
+.vyst-card input:focus-visible { outline:3px solid #986300; outline-offset:2px }
+.vyst-out { margin-top:14px }
+.vyst-count { margin:0 0 2px; font-size:13px; font-weight:700; color:var(--muted) }
+.vyst-hint,.vyst-none { margin:0; padding:4px 0; font-size:15px; color:var(--muted) }
+.vyst-none { color:var(--ink) }
+.vyst-group { border-top:1px solid var(--line); padding:14px 0 10px }
+.vyst-when { display:flex; align-items:baseline; gap:9px }
+.vyst-time { font-size:27px; font-weight:700; letter-spacing:-.04em; color:var(--forest); font-variant-numeric:tabular-nums }
+.vyst-ring { font-size:12px; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--green); background:var(--sage); padding:3px 9px; border-radius:999px }
+.vyst-block { font-size:15px; font-weight:700; margin-top:2px; color:var(--forest) }
+.vyst-judge { font-size:14px; color:var(--muted); margin-top:1px }
+.vyst-breeds { list-style:none; margin:7px 0 0; padding:0; display:grid; gap:4px }
+.vyst-breeds li { font-size:15px; color:var(--ink) }
+.vyst-en { margin-left:5px; font-size:13px; color:var(--muted) }
+.vyst-n { display:inline-block; margin-left:5px; font-size:13px; font-weight:700; color:var(--muted); white-space:nowrap }
+.vyst-note { margin:12px 0 0; font-size:13px; color:var(--muted) }
+.vyst-note a { color:var(--green); font-weight:700; text-decoration:underline; text-underline-offset:3px }
+@media(max-width:640px) {
+  .vyst-card { padding:16px }
+  .vyst-time { font-size:24px }
+  .vyst-breeds li { font-size:14px }
+}
