@@ -331,6 +331,12 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .btn{font-weight:700}
 .app-brand a{letter-spacing:.075em}
 
+
+/* Astro banner */
+.astro-band{display:flex;align-items:center;gap:12px;width:100%;margin:10px 0 14px;padding:12px 14px;border-radius:18px;background:linear-gradient(135deg,#103b2c,#17543a);color:#fff;text-decoration:none;border:1px solid rgba(243,189,53,.5)}
+.astro-band__moon{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:rgba(243,189,53,.2);font-size:22px;line-height:1}
+.astro-band__text{flex:1;min-width:0}.astro-band__text b{display:block;font-size:15px;line-height:1.25}.astro-band__text span{display:block;margin-top:2px;font-size:12px;line-height:1.4;color:#d8e6d9}.astro-band__go{flex:none;background:#f3bd35;color:#103b2c;padding:8px 11px;border-radius:10px;font-size:12px;font-weight:800;white-space:nowrap}
+@media(max-width:380px){.astro-band{align-items:flex-start;flex-wrap:wrap;gap:9px;padding:12px}.astro-band__text{flex:1 1 180px}.astro-band__go{margin-left:49px}}
 </style>
 <script>function goal(){}</script>
 </head>
@@ -512,14 +518,17 @@ const entrySpecies=new URLSearchParams(location.search).get('species');
 const entryMode=new URLSearchParams(location.search).get('mode');
 let OB=(!S.pets.length && ['dog','cat'].includes(entrySpecies))
   ? {step:1,pet:newPet({species:entrySpecies})} : {step:0,pet:null};
+function astroBanner(sub){return `<a class="astro-band" href="https://astro.lapkidoc.ru/"><span class="astro-band__moon" aria-hidden="true">🌙</span><span class="astro-band__text"><b>Хвостатый лунный гороскоп</b><span>${sub||'Узнайте, что ждёт питомца, — по дате рождения.'}</span></span><span class="astro-band__go">Выбрать гороскоп</span></a>`}
 function onbV(){
   if(OB.step===0)return `<div class="onbw"><div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor" stroke="none"><ellipse cx="4.5" cy="9" rx="2.2" ry="3.1"/><ellipse cx="9.5" cy="5.5" rx="2.2" ry="3.2"/><ellipse cx="14.5" cy="5.5" rx="2.2" ry="3.2"/><ellipse cx="19.5" cy="9" rx="2.2" ry="3.1"/><path d="M6 17q2-7 6-7t6 7q2 5-6 3-8 2-6-3z"/></g></svg></div><h1>Лапки</h1><p class="lead">${entryMode==='multi'?'Дневник для нескольких питомцев.':'Дневник здоровья вашего питомца.'}<br>Работает без интернета, данные хранятся только у вас.</p>
     <div class="feat"><div><b>💉</b>Прививки и обработки по графику</div><div><b>📅</b>Календарь событий</div><div><b>🔔</b>Напоминания в календаре телефона</div><div><b>⚖️</b>Вес, прогулки, заметки</div></div>
     ${installBanner()}
+    ${astroBanner('Можно сначала узнать характер питомца — дневник не обязателен.')}
     <button class="btn" onclick="OB={step:1,pet:newPet()};render()">Добавить питомца</button>
     <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button><a href="help.html" style="display:block;text-align:center;margin-top:14px;color:var(--accent);font-weight:650;text-decoration:none">📖 Как пользоваться</a></div>`;
   const p=OB.pet;
   return `<div class="onbw" style="padding-top:10px"><h1 style="font-size:26px">Знакомимся!</h1><p class="lead">Остальное можно заполнить потом</p>
+    ${astroBanner('Можно сначала узнать характер питомца — дневник не обязателен.')}
     <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${p.species===k?'on':''}" onclick="obKeep();OB.pet.species='${k}';render()"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
     <div class="photopick" role="button" tabindex="0" aria-label="Выбрать фото" onclick="obKeep();photoTarget='ob';document.getElementById('photoIn').click()">${p.photo?`<img src="${p.photo}">`:'📷<br>Фото'}</div>
     <label>Кличка</label><input id="ob-name" value="${esc(p.name)}" placeholder="${p.species==='cat'?'Мурка':'Шарик'}">
@@ -538,7 +547,7 @@ function homeV(){
   return `${installBanner()}<div class="card hero"><div class="avatar">${petIcon(p)}</div>
     <div class="grow"><h2>${esc(p.name)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
     <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button></div></div></div>
-  ${dueCard(up)}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
+  ${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
   <div class="card"><h3>Ближайшие 30 дней</h3>${soon.length?soon.map(upRow).join(''):`<div class="empty">Ничего не запланировано 🎉<br>Отметьте сделанную прививку или таблетку с повтором — следующая дата посчитается сама.</div>`}</div>`;
 }
 function ring(pct,col,inner){const r=42,c=2*Math.PI*r;pct=Math.max(0,Math.min(1,pct));
