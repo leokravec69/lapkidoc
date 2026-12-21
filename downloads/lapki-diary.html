@@ -379,6 +379,9 @@ const TEMPLATES={
 const tpl=(sp,c)=>(TEMPLATES[sp]||TEMPLATES.dog)[c]||TEMPLATES.common[c]||[];
 const THEMES=[['Лапки','#124733'],['Шоколад','#6b3e26'],['Розовый','#a62d53'],['Мята','#176b57'],['Лаванда','#6244a3'],['Небо','#235d94'],['Графит','#454a55'],['Солнце','#805500']];
 const SPECIES={dog:{n:'Собака',i:'🐶'},cat:{n:'Кошка',i:'🐱'}};
+const SEX_OPTIONS={dog:['Девочка','Мальчик','Сука','Кобель'],cat:['Девочка','Мальчик','Кошка','Кот']};
+function sexOptions(species,current){const list=(SEX_OPTIONS[species]||SEX_OPTIONS.dog).slice();if(current&&!list.includes(current))list.push(current);return list}
+function sexReset(species,value){const list=SEX_OPTIONS[species]||SEX_OPTIONS.dog;return list.includes(value)?value:list[0]}
 const TIPS={
   dog:['Мокрый нос — не главный признак здоровья. Важнее аппетит, активность и стул.','Шоколад, виноград, изюм, лук и ксилит опасны для собак.','После прогулки в траве осматривайте подмышки, пах и уши — любимые места клещей.','Когти стучат по полу — пора стричь.','Зубы чистите хотя бы 2–3 раза в неделю специальной пастой для собак.','Норма температуры у собак — 37,5–39 °C.','Взвешивайтесь раз в месяц: у маленьких пород даже 200 г — заметно.','Летом гуляйте утром и вечером: асфальт обжигает лапы.','Собаке нужно около 50 мл воды на кг веса в сутки.','Щенок спит до 18–20 часов в сутки — это нормально.','После прививки — 10–14 дней карантина и без купания.','Перед прививкой нужна обработка от глистов за 10–14 дней.'],
   cat:['Кошки маскируют боль: следите за аппетитом и лотком.','Лилии смертельно опасны для кошек — даже пыльца.','Норма температуры у кошек — 38–39,5 °C.','Кошке нужна вода в нескольких местах — многие пьют мало.','Когтеточка спасает диван и здоровье когтей.','Домашние кошки тоже нуждаются в обработке от паразитов.','Кошка спит 12–16 часов в сутки.','Перед прививкой нужна обработка от глистов за 10–14 дней.']
@@ -523,16 +526,17 @@ function onbV(){
     <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button><a href="https://leokravec69.github.io/lapkidoc/app/help.html" style="display:block;text-align:center;margin-top:14px;color:var(--accent);font-weight:650;text-decoration:none">📖 Как пользоваться</a></div>`;
   const p=OB.pet;
   return `<div class="onbw" style="padding-top:10px"><h1 style="font-size:26px">Знакомимся!</h1><p class="lead">Остальное можно заполнить потом</p>
-    <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${p.species===k?'on':''}" onclick="obKeep();OB.pet.species='${k}';render()"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
+    <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${p.species===k?'on':''}" onclick="obSpecies('${k}')"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
     <div class="photopick" role="button" tabindex="0" aria-label="Выбрать фото" onclick="obKeep();photoTarget='ob';document.getElementById('photoIn').click()">${p.photo?`<img src="${p.photo}">`:'📷<br>Фото'}</div>
     <label>Кличка</label><input id="ob-name" value="${esc(p.name)}" placeholder="${p.species==='cat'?'Мурка':'Шарик'}">
     <div class="two"><div><label>Порода</label><input id="ob-breed" value="${esc(p.breed)}" placeholder="${p.species==='cat'?'британская':'той-пудель'}"></div>
-    <div><label>Пол</label><select id="ob-sex">${['Девочка','Мальчик'].map(x=>`<option ${p.sex===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+    <div><label>Пол</label><select id="ob-sex">${sexOptions(p.species,p.sex).map(x=>`<option ${p.sex===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
     <label>Дата рождения</label><input type="date" id="ob-birth" value="${p.birth}" max="${today()}">
     <label>Цвет приложения</label><div class="swatches">${THEMES.map(t=>`<button title="${t[0]}" aria-label="${t[0]}" aria-pressed="${p.theme===t[1]}" class="${p.theme===t[1]?'on':''}" style="background:${t[1]}" onclick="obKeep();OB.pet.theme='${t[1]}';setAccent('${t[1]}');render()"></button>`).join('')}</div>
     <div class="actions"><button class="btn ghost" onclick="OB.step=0;render()">Назад</button><button class="btn" onclick="obFinish()">Готово 🐾</button></div></div>`;
 }
 function obKeep(){const g=id=>document.getElementById(id);if(!g('ob-name'))return;Object.assign(OB.pet,{name:g('ob-name').value.trim(),breed:g('ob-breed').value.trim(),sex:g('ob-sex').value,birth:g('ob-birth').value})}
+function obSpecies(k){obKeep();OB.pet.species=k;OB.pet.sex=sexReset(k,OB.pet.sex);render()}
 function obFinish(){obKeep();if(!OB.pet.name){toast('Как зовут питомца?');return}goal('pet_added');const previous=S.current;S.pets.push(OB.pet);S.current=OB.pet.id;if(!save()){S.pets.pop();S.current=previous;return;}tab='home';render();toast('Привет, '+OB.pet.name+'! 🐾')}
 
 /* --- Главная с виджетами --- */
@@ -711,9 +715,9 @@ let PF=null;
 function openPetForm(id){PF=id?{...S.pets.find(x=>x.id===id)}:newPet({theme:THEMES[S.pets.length%THEMES.length][1]});petFormSheet()}
 function petFormSheet(){const d=PF;const f=(k,l,t='text',ph='')=>`<label>${l}</label><input id="d-${k}" type="${t}" value="${esc(d[k]||'')}" placeholder="${ph}">`;
   sheet(`<h3>${S.pets.some(x=>x.id===d.id)?'Данные питомца':'Новый питомец'}</h3>
-  <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${d.species===k?'on':''}" onclick="pfKeep();PF.species='${k}';petFormSheet()"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
+  <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${d.species===k?'on':''}" onclick="pfSpecies('${k}')"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
   <div class="photopick" role="button" tabindex="0" aria-label="Выбрать фото" onclick="pfKeep();photoTarget='pf';document.getElementById('photoIn').click()">${d.photo?`<img src="${d.photo}">`:'📷<br>Фото'}</div>
-  ${f('name','Кличка')}<div class="two"><div>${f('breed','Порода')}</div><div><label>Пол</label><select id="d-sex">${['Девочка','Мальчик'].map(x=>`<option ${d.sex===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
+  ${f('name','Кличка')}<div class="two"><div>${f('breed','Порода')}</div><div><label>Пол</label><select id="d-sex">${sexOptions(d.species,d.sex).map(x=>`<option ${d.sex===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
   ${f('birth','Дата рождения','date')}${f('color','Окрас')}<div class="two"><div>${f('chip','Номер чипа')}</div><div>${f('passport','Ветпаспорт №')}</div></div>
   ${f('food','Корм','text','марка, сколько грамм')}${f('allergy','Аллергии')}${f('vet','Ветклиника')}${f('vetPhone','Телефон ветеринара','tel')}
   <label>Заметки</label><textarea id="d-notes">${esc(d.notes||'')}</textarea>
@@ -721,6 +725,7 @@ function petFormSheet(){const d=PF;const f=(k,l,t='text',ph='')=>`<label>${l}</l
   <div class="actions"><button class="btn" onclick="savePet()">Сохранить</button></div>`)}
 const PFK=['name','breed','sex','birth','color','chip','passport','food','allergy','vet','vetPhone','notes'];
 function pfKeep(){if(!document.getElementById('d-name'))return;PFK.forEach(k=>PF[k]=document.getElementById('d-'+k).value.trim())}
+function pfSpecies(k){pfKeep();PF.species=k;PF.sex=sexReset(k,PF.sex);petFormSheet()}
 function savePet(){pfKeep();if(!PF.name){toast('Укажите кличку');return}const i=S.pets.findIndex(x=>x.id===PF.id),oldPets=S.pets.slice(),oldCurrent=S.current;if(i<0)goal('pet_added');if(i>=0)S.pets[i]=PF;else S.pets.push(PF);S.current=PF.id;if(!save()){S.pets=oldPets;S.current=oldCurrent;return;}closeSheet();render();toast('Сохранено 🐾')}
 
 /* ============ ФОТО / КОПИЯ / КАЛЕНДАРЬ ============ */
