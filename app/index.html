@@ -923,17 +923,19 @@ function updateIcon(){
 const STANDALONE=(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true;
 const IN_APP=/Instagram|FBAN|FBAV|Telegram|VKClient|Line\//i.test(navigator.userAgent)||(IOS&&!/Safari/i.test(navigator.userAgent));
 let deferredPrompt=null;
+function markInstalled(){try{localStorage.setItem('lapki-installed',String(Date.now()))}catch(e){}}
+function installedRecently(){try{const t=+localStorage.getItem('lapki-installed')||0;return t>0&&Date.now()-t<30*864e5}catch(e){return false}}
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferredPrompt=e});
-addEventListener('appinstalled',()=>{goal('app_installed');deferredPrompt=null;render()});
-if(STANDALONE){try{if(!localStorage.getItem('lapki-installed')){localStorage.setItem('lapki-installed','1');goal('app_installed')}}catch(e){}}
+addEventListener('appinstalled',()=>{goal('app_installed');deferredPrompt=null;markInstalled();render()});
+if(STANDALONE){try{if(!localStorage.getItem('lapki-installed')){markInstalled();goal('app_installed')}}catch(e){}}
 function installBanner(){
-  if(STANDALONE)return '';
+  if(STANDALONE||installedRecently())return '';
   if(location.protocol==='file:')return '<p class="note">Автономный файл. Для установки PWA откройте lapkidoc.ru.</p>';
   return `<button type="button" class="inst" onclick="installApp()"><span class="ie">📲</span><span class="grow"><b>Установить приложение</b><span class="s">После первого запуска доступно без сети</span></span><span class="ib">Установить</span></button>`;
 }
 function installApp(){
   goal('install_click');
-  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(c=>{if(c.outcome==='accepted')goal('app_installed');deferredPrompt=null;render()}).catch(()=>{});return}
+  if(deferredPrompt){deferredPrompt.prompt();deferredPrompt.userChoice.then(c=>{if(c.outcome==='accepted'){goal('app_installed');markInstalled()}deferredPrompt=null;render()}).catch(()=>{});return}
   const url=location.href.split('#')[0];
   if(IN_APP){
     sheet(`<h3>📲 Откройте в браузере</h3><p class="note" style="font-size:15px">Внутри Instagram или Telegram установить приложение нельзя — нужен ${IOS?'Safari':'Chrome'}.</p>
@@ -945,7 +947,14 @@ function installApp(){
       <div>Прокрутите вниз и выберите <span class="kbd">На экран «Домой»</span></div><div>Нажмите <span class="kbd">Добавить</span> — на экране появится иконка${P()&&P().photo?' с фото '+esc(P().name):''}</div></div>
       <p class="note">После установки открывайте «Лапки» с иконки — так данные сохраняются надёжнее.</p>
       <button class="btn" onclick="closeSheet();showArrow()">Понятно, показать где</button>`);return}
-  sheet(`<h3>📲 Установка на ${ANDROID?'Android':'экран'}</h3>
+  if(!ANDROID){
+    sheet(`<h3>📲 Установка на компьютер</h3>
+      <div class="isteps"><div>В Chrome или Edge нажмите значок установки <span class="kbd">⤓</span> в адресной строке справа</div><div>Или откройте меню <span class="kbd">⋮</span> → <span class="kbd">Установить приложение</span></div><div>В Safari на Mac: <span class="kbd">Файл</span> → <span class="kbd">Добавить на экран «Домой»</span></div></div>
+      <p class="note">Хотите на телефон — отсканируйте QR-код камерой:</p>
+      <div style="text-align:center"><img src="qr.png" alt="QR-код для установки на телефон" width="180" height="180" style="max-width:60%;background:#fff;border-radius:16px;padding:8px"></div>
+      <button class="btn sec" style="margin-top:10px" onclick="copyLink('${url}')">Скопировать ссылку</button>`);return;
+  }
+  sheet(`<h3>📲 Установка на Android</h3>
     <div class="isteps"><div>Нажмите <span class="kbd">⋮</span> в правом верхнем углу Chrome</div><div>Выберите <span class="kbd">Установить приложение</span> или <span class="kbd">Добавить на главный экран</span></div><div>Подтвердите — иконка «Лапки» появится на экране</div></div>
     <button class="btn" onclick="closeSheet()">Понятно</button>`);
 }
