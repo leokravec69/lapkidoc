@@ -362,6 +362,30 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .vyst-n{display:inline-block;margin-left:4px;font-size:12px;color:var(--muted);font-weight:650;white-space:nowrap}
 .vyst-note{margin-top:10px}
 .vyst-note a{color:var(--accent);font-weight:650}
+
+/* Общий доступ */
+.share-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--accent) 14%,white);color:var(--accent);font-size:11px;font-weight:800;letter-spacing:.02em;vertical-align:middle;white-space:nowrap}
+.share-badge-mini{font-size:9px;padding:1px 5px;margin-left:4px}
+.share-card h3{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.share-status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--muted);margin:2px 0 6px}
+.share-status::before{content:"";width:8px;height:8px;border-radius:50%;background:#3fae7a}
+.share-status.syncing::before{background:#e38b2c}
+.share-status.offline{color:var(--red)}
+.share-status.offline::before{background:var(--red)}
+.share-invite{border:1px dashed color-mix(in srgb,var(--accent) 35%,white);border-radius:14px;padding:10px 12px;margin:8px 0;background:color-mix(in srgb,var(--accent) 4%,white)}
+.share-code{display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:24px;font-weight:800;letter-spacing:.16em;color:var(--accent);margin:2px 0 4px}
+.share-link{font-size:12px;word-break:break-all;color:var(--muted);margin:2px 0 8px}
+.share-join{display:flex;gap:8px;align-items:stretch;margin-top:6px}
+.share-join input{flex:1;min-width:0;margin:0;text-transform:uppercase;letter-spacing:.08em}
+.share-join .btn{flex:none;white-space:nowrap}
+.share-dev{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 0;border-top:1px solid var(--line)}
+.share-dev:first-child{border-top:0}
+.share-dev.off{opacity:.55}
+.share-dev .btn{flex:none}
+.share-tag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,white);border-radius:999px;padding:1px 7px;margin-left:4px}
+.share-sep{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--muted)}
+.share-muted{font-size:12px;color:var(--muted);margin-top:6px}
+@media(max-width:380px){.share-join{flex-wrap:wrap}.share-join .btn{width:100%}}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
 <link rel="stylesheet" href="/assets/consent.css?v=20261221">
@@ -474,6 +498,7 @@ function writeState(value,allowRecovery=false){
   if(storageBlocked && !allowRecovery)throw Error('Storage blocked');
   localStorage.setItem(KEY,JSON.stringify(value));
   document.getElementById('storage-warning').hidden=true;
+  if(!window.__shareApplying&&typeof queueShareSync==='function')queueShareSync();
 }
 function save(){
   try{writeState(S);return true;}
@@ -536,7 +561,7 @@ function render(){
   if(!S.pets.length){document.getElementById('view').innerHTML=onbV();return}
   if(!P())S.current=S.pets[0].id;
   applyTheme();updateIcon();
-  document.getElementById('pets').innerHTML=S.pets.map(p=>`<button class="pet ${p.id===P().id?'on':''}" onclick="switchPet('${p.id}')"><span class="mini">${petIcon(p)}</span>${esc(p.name)}</button>`).join('')+`<button class="addpet" aria-label="Добавить питомца" onclick="openPetForm()">＋</button>`;
+  document.getElementById('pets').innerHTML=S.pets.map(p=>`<button class="pet ${p.id===P().id?'on':''}" onclick="switchPet('${p.id}')"><span class="mini">${petIcon(p)}</span>${esc(p.name)}${shareBadgeMini(p)}</button>`).join('')+`<button class="addpet" aria-label="Добавить питомца" onclick="openPetForm()">＋</button>`;
   document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   document.getElementById('view').innerHTML={home:homeV,cal:calV,log:logV,pet:petV,news:newsV}[tab]();
   if(tab==='home')renderUnifiedExtras();
@@ -614,7 +639,7 @@ function vystRender(q){
 function homeV(){
   const p=P();const up=upcoming(p);const soon=up.filter(u=>u.date>today()&&diff(today(),u.date)<=30);
   return `${installBanner()}<div class="card hero"><div class="avatar">${petIcon(p)}</div>
-    <div class="grow"><h2>${esc(p.name)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
+    <div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
     <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button></div></div></div>
   ${vystCard()}${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
   <div class="card"><h3>Ближайшие 30 дней</h3>${soon.length?soon.map(upRow).join(''):`<div class="empty">Ничего не запланировано 🎉<br>Отметьте сделанную прививку или таблетку с повтором — следующая дата посчитается сама.</div>`}</div>`;
@@ -711,11 +736,12 @@ function weightCard(){const ws=[...P().weights].sort((a,b)=>a.date.localeCompare
 
 /* --- Профиль питомца --- */
 function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b style="text-align:right">${esc(v)}</b></div>`:'';
-  return `<div class="card hero"><div class="avatar" role="button" tabindex="0" aria-label="Изменить фото" onclick="photoTarget='${p.id}';document.getElementById('photoIn').click()">${petIcon(p)}</div><div class="grow"><h2>${esc(p.name)}</h2><div class="sub">Нажмите на фото, чтобы сменить</div></div></div>
+  return `<div class="card hero"><div class="avatar" role="button" tabindex="0" aria-label="Изменить фото" onclick="photoTarget='${p.id}';document.getElementById('photoIn').click()">${petIcon(p)}</div><div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">Нажмите на фото, чтобы сменить</div></div></div>
   <div class="card">${kv('Вид',SPECIES[p.species].n)}${kv('Порода',p.breed)}${kv('Пол',p.sex)}${kv('Дата рождения',p.birth?(fmt(p.birth)+(parse(p.birth).getFullYear()===new Date().getFullYear()?' '+new Date().getFullYear():'')):'')}${kv('Возраст',age(p.birth))}
     ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
     <button class="btn ghost" style="margin-top:12px" onclick="openPetForm('${p.id}')">✏️ Изменить данные и цвет</button></div>
+  ${shareCard(p)}
   ${weightCard()}
   <div class="card"><h3>🔔 Напоминания</h3><p class="note">Приложение работает без интернета, но присылать уведомления само не может. Ближайшие дела выгружаются в календарь телефона — напоминания зависят от настроек календаря.</p>
     <label>Время напоминания</label><input type="time" value="${S.remindTime}" onchange="S.remindTime=this.value;save()">
@@ -726,7 +752,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   <button class="btn sec" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button>
   <a href="help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a><a href="/privacy.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">Политика обработки персональных данных</a>
   <p class="note" style="text-align:center;padding:4px 20px">Интервалы в шаблонах ориентировочные — схему прививок и обработок уточняйте у ветеринара.</p>`}
-function delPet(){const p=P();if(!confirm('Удалить '+p.name+' и все записи? Это нельзя отменить.'))return;S.pets=S.pets.filter(x=>x.id!==p.id);S.current=S.pets[0]?.id||null;save();OB={step:0};tab='home';render()}
+function delPet(){const p=P();const shared=SHARES[p.id];if(!confirm('Удалить '+p.name+' и все записи? Это нельзя отменить.'+(shared?' Общий доступ для этого питомца будет закрыт, данные на сервере — удалены.':'')))return;if(shared){const isOwner=shared.role==='owner';const token=shared.token;delete SHARES[p.id];shareStoreSave();shareApi(isOwner?'/family':'/leave',{method:'DELETE',token}).catch(()=>{});}S.pets=S.pets.filter(x=>x.id!==p.id);S.current=S.pets[0]?.id||null;save();OB={step:0};tab='home';render()}
 
 /* ============ ФОРМЫ ============ */
 function sheet(html){if(pauseWalk('Пауза: открыта форма.'))render();document.getElementById('sheet').innerHTML='<div class="grab"></div>'+html;document.getElementById('mask').classList.add('open')}
@@ -1392,7 +1418,265 @@ setInterval(refreshWalk,500);
 document.addEventListener('visibilitychange',()=>{if(document.hidden && pauseWalk('Пауза: страница свёрнута.'))render();});
 window.addEventListener('pagehide',()=>pauseWalk('Пауза: страница закрыта.'));
 
+/* ============ ОБЩИЙ ДОСТУП ============ */
+const SHARE_STORE_KEY='lapki-share-v1',SHARE_DEVICE_KEY='lapki-device-v1',SHARE_NOTICE_KEY='lapki-share-notices-v1';
+const SHARE_API=window.LAPKI_SHARE_API||((location.hostname==='lapkidoc.ru'||location.hostname==='www.lapkidoc.ru'||location.hostname==='localhost'||location.hostname==='127.0.0.1')?'/api/lapki-shared':'https://lapkidoc.ru/api/lapki-shared');
+let SHARES=(function(){try{const o=JSON.parse(localStorage.getItem(SHARE_STORE_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}})();
+let SHARE_NOTICES=(function(){try{const o=JSON.parse(localStorage.getItem(SHARE_NOTICE_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}})();
+let shareJoinCode='',sharePendingCode='';
+window.__shareReady=true;
+function shareStoreSave(){try{localStorage.setItem(SHARE_STORE_KEY,JSON.stringify(SHARES))}catch(e){}}
+function shareNoticesSave(){try{localStorage.setItem(SHARE_NOTICE_KEY,JSON.stringify(SHARE_NOTICES))}catch(e){}}
+function shareRandHex(n){try{const a=new Uint8Array(n);crypto.getRandomValues(a);let s='';for(const b of a)s+=b.toString(16).padStart(2,'0');return s}catch(e){let s='';for(let i=0;i<n*2;i++)s+='0123456789abcdef'[Math.floor(Math.random()*16)];return s}}
+function shareDeviceId(){let id='';try{id=localStorage.getItem(SHARE_DEVICE_KEY)||''}catch(e){}if(!/^[a-zA-Z0-9_-]{8,64}$/.test(id)){id=shareRandHex(12);try{localStorage.setItem(SHARE_DEVICE_KEY,id)}catch(e){}}return id}
+function shareDeviceLabel(){const ua=navigator.userAgent||'';let d=/iPhone/.test(ua)?'iPhone':/iPad/.test(ua)?'iPad':/Android/.test(ua)?'Android':/Macintosh/.test(ua)?'Mac':/Windows/.test(ua)?'Windows':'Устройство';let b=/Edg\//.test(ua)?'Edge':/YaBrowser/.test(ua)?'Яндекс':/Firefox\//.test(ua)?'Firefox':/Chrome\//.test(ua)?'Chrome':/Safari\//.test(ua)?'Safari':'';return (d+(b?' · '+b:'')).slice(0,60)}
+function shareJsonEqual(a,b){if(a===b)return true;if(typeof a!==typeof b||a===null||b===null||typeof a!=='object')return false;if(Array.isArray(a)!==Array.isArray(b))return false;if(Array.isArray(a)){if(a.length!==b.length)return false;for(let i=0;i<a.length;i++)if(!shareJsonEqual(a[i],b[i]))return false;return true}const ak=Object.keys(a),bk=Object.keys(b);if(ak.length!==bk.length)return false;for(const k of ak){if(!Object.prototype.hasOwnProperty.call(b,k)||!shareJsonEqual(a[k],b[k]))return false}return true}
+function shareClone(o){return o==null?o:JSON.parse(JSON.stringify(o))}
+function shareInviteLink(code){return 'https://lapkidoc.ru/app/?join='+encodeURIComponent(code)}
+function shareUntil(iso){try{const d=new Date(iso);if(isNaN(d))return '';return d.toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}catch(e){return ''}}
+function shareAgo(iso){const t=Date.parse(iso);if(!Number.isFinite(t))return '';const s=Math.max(0,Math.round((Date.now()-t)/1000));if(s<60)return 'только что';if(s<3600)return Math.round(s/60)+' мин назад';if(s<86400)return Math.round(s/3600)+' ч назад';return new Date(t).toLocaleDateString('ru-RU')}
+async function shareApi(path,opts){
+  opts=opts||{};const ctrl=typeof AbortController!=='undefined'?new AbortController():null;
+  const tm=setTimeout(()=>{try{ctrl&&ctrl.abort()}catch(e){}},opts.timeout||20000);
+  try{
+    const headers={};if(opts.body!==undefined)headers['Content-Type']='application/json';if(opts.token)headers['Authorization']='Bearer '+opts.token;
+    const r=await fetch(SHARE_API+path,{method:opts.method||'GET',headers,body:opts.body!==undefined?JSON.stringify(opts.body):undefined,signal:ctrl?ctrl.signal:undefined,cache:'no-store'});
+    let data=null;try{data=await r.json()}catch(e){}
+    return {ok:r.ok,status:r.status,data};
+  }catch(e){return {ok:false,status:0,data:null,network:true};}
+  finally{clearTimeout(tm)}
+}
+function shareErrText(r){const d=r&&r.data;if(r&&r.network)return 'Нет связи с сервером. Попробуйте позже.';if(d&&d.message)return d.message;if(r&&r.status===401)return 'Доступ к общему дневнику закрыт';return 'Не получилось. Попробуйте ещё раз.'}
+function shareIsShared(petId){return !!(SHARES[petId]&&SHARES[petId].token)}
+function shareBadge(p){return shareIsShared(p.id)?'<span class="share-badge">Общий</span>':''}
+function shareBadgeMini(p){return shareIsShared(p.id)?'<span class="share-badge share-badge-mini">Общий</span>':''}
+function shareStatusOf(rec){if(rec.status==='syncing')return 'syncing';if(rec.status==='offline'||navigator.onLine===false)return 'offline';return 'synced'}
+function shareStatusText(st){return st==='syncing'?'Синхронизация…':st==='offline'?'Нет связи':'Синхронизировано'}
+function shareUpdateStatusUI(){
+  document.querySelectorAll('.share-status').forEach(el=>{const rec=SHARES[el.dataset.pet];if(!rec){el.remove();return}const st=shareStatusOf(rec);el.classList.toggle('syncing',st==='syncing');el.classList.toggle('offline',st==='offline');el.textContent=shareStatusText(st);});
+  document.querySelectorAll('[data-share-counts]').forEach(el=>{const rec=SHARES[el.dataset.shareCounts];if(!rec)return;el.textContent='Участников: '+(rec.memberCount==null?'—':rec.memberCount)+' из 3 · устройств: '+(rec.deviceCount==null?'—':rec.deviceCount)+' из 3';});
+  document.querySelectorAll('[data-share-badge]').forEach(el=>{el.hidden=!shareIsShared(el.dataset.shareBadge)});
+}
+function shareSafeRender(){const m=document.getElementById('mask');if(m&&m.classList.contains('open')){shareUpdateStatusUI();return}if(S.pets.length)render();}
+function queueShareSync(){if(!window.__shareReady||window.__shareApplying)return;if(!SHARES||!Object.keys(SHARES).length)return;clearTimeout(window.__shareQTimer);window.__shareQTimer=setTimeout(()=>{shareTick()},1500);}
+function shareClearNotice(petId){if(SHARE_NOTICES[petId]){delete SHARE_NOTICES[petId];shareNoticesSave()}}
+function shareDismissNotice(petId){delete SHARE_NOTICES[petId];shareNoticesSave();render()}
+function shareAccessClosed(petId){
+  const rec=SHARES[petId];if(!rec)return;
+  delete SHARES[petId];shareStoreSave();
+  SHARE_NOTICES[petId]=Date.now();shareNoticesSave();
+  toast('Доступ к общему дневнику закрыт. Данные остались на этом устройстве.');
+  shareSafeRender();
+}
+async function shareSyncOne(petId){
+  window.__shareSyncing=window.__shareSyncing||{};
+  if(window.__shareSyncing[petId])return;
+  window.__shareSyncing[petId]=true;
+  let again=false;
+  try{
+    const rec=SHARES[petId];if(!rec||!rec.token)return;
+    let pet=S.pets.find(x=>x.id===petId);if(!pet)return;
+    if(!shareJsonEqual(pet,rec.base)){
+      rec.status='syncing';shareUpdateStatusUI();
+      const sent=shareClone(pet);
+      let r=await shareApi('/sync',{method:'POST',token:rec.token,body:{baseRev:rec.rev,base:rec.base,state:sent}});
+      if(r.status===409&&r.data&&r.data.error==='rev_ahead'){rec.rev=r.data.rev;rec.base=shareClone(r.data.state);shareStoreSave();r=await shareApi('/sync',{method:'POST',token:rec.token,body:{baseRev:rec.rev,base:rec.base,state:sent}});}
+      if(r.network){rec.status='offline';shareStoreSave();shareUpdateStatusUI();return;}
+      if(r.status===401){shareAccessClosed(petId);return;}
+      if(!r.ok){toast(shareErrText(r));rec.status='synced';shareStoreSave();shareUpdateStatusUI();return;}
+      const d=r.data;
+      rec.rev=d.rev;rec.base=shareClone(d.state);rec.role=d.role||rec.role;rec.memberId=d.memberId||rec.memberId;rec.memberCount=d.members;rec.deviceCount=d.devices;rec.status='synced';rec.lastSync=Date.now();
+      const cur=S.pets.find(x=>x.id===petId);let applied=false;
+      if(cur&&shareJsonEqual(cur,sent)&&!shareJsonEqual(cur,d.state)){window.__shareApplying=true;try{S.pets[S.pets.indexOf(cur)]=shareClone(d.state);writeState(S)}catch(e){}window.__shareApplying=false;applied=true;}
+      if(cur&&!shareJsonEqual(cur,rec.base))again=true;
+      shareStoreSave();
+      if(applied)shareSafeRender();
+      shareUpdateStatusUI();
+    }else{
+      const r=await shareApi('/state',{token:rec.token});
+      if(r.network){rec.status='offline';shareStoreSave();shareUpdateStatusUI();return;}
+      if(r.status===401){shareAccessClosed(petId);return;}
+      if(r.ok){
+        const d=r.data;
+        const changedCounts=rec.memberCount!==d.members||rec.deviceCount!==d.devices||rec.role!==d.role||rec.memberId!==d.memberId;
+        rec.memberCount=d.members;rec.deviceCount=d.devices;rec.role=d.role||rec.role;rec.memberId=d.memberId||rec.memberId;
+        if(d.rev>rec.rev){
+          const cur=S.pets.find(x=>x.id===petId);
+          if(cur&&shareJsonEqual(cur,rec.base)){
+            rec.rev=d.rev;rec.base=shareClone(d.state);
+            if(cur&&!shareJsonEqual(cur,d.state)){
+              window.__shareApplying=true;try{S.pets[S.pets.indexOf(cur)]=shareClone(d.state);writeState(S)}catch(e){}window.__shareApplying=false;
+              rec.status='synced';rec.lastSync=Date.now();shareStoreSave();shareSafeRender();shareUpdateStatusUI();return;
+            }
+          }else{again=true;}
+        }
+        rec.status='synced';rec.lastSync=Date.now();shareStoreSave();
+        if(changedCounts)shareSafeRender();
+        shareUpdateStatusUI();
+      }
+    }
+  } finally {
+    window.__shareSyncing[petId]=false;
+    if(again)setTimeout(()=>{shareTick()},250);
+  }
+}
+async function shareTick(){
+  if(window.__shareTickBusy)return;
+  window.__shareTickBusy=true;
+  try{
+    if(typeof navigator!=='undefined'&&navigator.onLine===false){for(const id in SHARES){if(SHARES[id])SHARES[id].status='offline'}shareStoreSave();shareUpdateStatusUI();return;}
+    for(const id of Object.keys(SHARES)){if(!S.pets.some(p=>p.id===id))continue;try{await shareSyncOne(id)}catch(e){}}
+  }finally{window.__shareTickBusy=false}
+}
+function shareCopyFallback(text,done){try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.top='-1000px';document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();done()}catch(e){toast('Не удалось скопировать — скопируйте вручную')}}
+function shareCopy(text){const done=()=>toast('Скопировано');if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(done).catch(()=>shareCopyFallback(text,done))}else shareCopyFallback(text,done)}
+function shareShowInvite(rec){
+  const inv=rec&&rec.invite;if(!inv||!inv.code){toast('Код не получен');return}
+  const link=shareInviteLink(inv.code),until=shareUntil(inv.expiresAt);
+  sheet(`<h3>Пригласить в общий дневник</h3>
+  <p class="note">Передайте код или ссылку второму владельцу. Код одноразовый, действует 24 часа${until?' (до '+esc(until)+')':''}.</p>
+  <div class="share-invite"><div class="note" style="margin:0">Код приглашения</div><div class="share-code">${esc(inv.code)}</div><div class="share-link">${esc(link)}</div>
+  <div class="actions" style="margin-top:4px"><button class="btn" onclick="shareCopy('${esc(inv.code)}')">Скопировать код</button><button class="btn sec" onclick="shareCopy('${esc(link)}')">Скопировать ссылку</button></div></div>
+  <p class="note">Всего участников — до 3, активных устройств — до 3. Данные хранятся на сервере lapkidoc.ru.</p>
+  <div class="actions"><button class="btn ghost" onclick="closeSheet()">Закрыть</button></div>`);
+}
+function shareOpenJoinPrompt(code){
+  const c=String(code||'').trim().toUpperCase();
+  if(!/^[A-Z0-9]{8}$/.test(c)){toast('Ссылка приглашения некорректна');return}
+  shareJoinCode=c;
+  sheet(`<h3>Приглашение в общий дневник</h3><p class="note">Вас приглашают вести общий дневник питомца по коду <b style="font-size:18px;letter-spacing:.08em">${esc(c)}</b>. Подключиться на этом устройстве?</p><p class="note">Данные загрузятся с сервера Лапок и будут синхронизироваться. Копия на этом устройстве не удаляется.</p><div class="actions"><button class="btn ghost" onclick="closeSheet()">Не сейчас</button><button class="btn" onclick="shareJoin('${esc(c)}')">Подключиться</button></div>`);
+}
+async function shareCreate(){
+  const p=P();if(!p)return;
+  if(!confirm('Включить общий доступ? Карточка питомца, записи, вес, прогулки и расходы будут храниться на сервере Лапок (lapkidoc.ru), чтобы другие участники могли их видеть и менять. До 3 участников и 3 устройств.'))return;
+  if(window.__shareBusy)return;window.__shareBusy=true;
+  try{
+    const r=await shareApi('/families',{method:'POST',body:{petId:p.id,state:p,deviceId:shareDeviceId(),label:shareDeviceLabel()}});
+    if(r.network){toast('Нет связи с сервером. Попробуйте позже.');return;}
+    if(!r.ok){toast(shareErrText(r));return;}
+    const d=r.data;
+    SHARES[p.id]={petId:p.id,token:d.token,rev:d.rev,base:shareClone(p),role:d.role||'owner',memberId:d.memberId,deviceId:shareDeviceId(),label:shareDeviceLabel(),status:'synced',lastSync:Date.now(),memberCount:d.members,deviceCount:d.devices,invite:d.invite||null};
+    shareStoreSave();shareClearNotice(p.id);tab='pet';render();shareShowInvite(SHARES[p.id]);
+  }finally{window.__shareBusy=false}
+}
+async function shareInvite(){
+  const p=P();const rec=SHARES[p.id];if(!rec||!rec.token)return;
+  if(rec.role!=='owner'){toast('Приглашать может только владелец');return;}
+  if((rec.memberCount||0)>=3){toast('Участников уже 3 — больше нельзя');return;}
+  if(window.__shareBusy)return;window.__shareBusy=true;
+  try{
+    const r=await shareApi('/invites',{method:'POST',token:rec.token,body:{}});
+    if(r.network){toast('Нет связи с сервером. Попробуйте позже.');return;}
+    if(r.status===401){shareAccessClosed(p.id);return;}
+    if(!r.ok){toast(shareErrText(r));return;}
+    rec.invite={code:r.data.code,expiresAt:r.data.expiresAt};rec.memberCount=r.data.members;rec.deviceCount=r.data.devices;
+    shareStoreSave();shareSafeRender();shareShowInvite(rec);
+  }finally{window.__shareBusy=false}
+}
+async function shareJoin(codeArg){
+  const code=String(codeArg!=null?codeArg:shareJoinCode).trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(code.length!==8){toast('Код должен состоять из 8 символов');return;}
+  if(window.__shareBusy)return;window.__shareBusy=true;
+  try{
+    const r=await shareApi('/join',{method:'POST',body:{code,deviceId:shareDeviceId(),label:shareDeviceLabel()}});
+    if(r.network){toast('Нет связи с сервером. Попробуйте позже.');return;}
+    if(!r.ok){toast(shareErrText(r));return;}
+    const d=r.data;if(!d||!d.state||d.state.id!==d.petId){toast('Сервер вернул неполные данные');return;}
+    window.__shareApplying=true;
+    try{
+      const existing=S.pets.find(x=>x.id===d.petId);
+      if(existing)S.pets[S.pets.indexOf(existing)]=shareClone(d.state);else S.pets.push(shareClone(d.state));
+      S.current=d.petId;writeState(S);
+    }catch(e){window.__shareApplying=false;toast('Не удалось сохранить данные на устройстве');return;}
+    window.__shareApplying=false;
+    SHARES[d.petId]={petId:d.petId,token:d.token,rev:d.rev,base:shareClone(d.state),role:d.role,memberId:d.memberId,deviceId:shareDeviceId(),label:shareDeviceLabel(),status:'synced',lastSync:Date.now(),memberCount:d.members,deviceCount:d.devices,invite:null};
+    shareStoreSave();shareClearNotice(d.petId);shareJoinCode='';closeSheet();tab='pet';render();toast('Подключено к общему дневнику');
+  }finally{window.__shareBusy=false}
+}
+function shareOpenDevices(){
+  const p=P();const rec=SHARES[p.id];if(!rec||!rec.token)return;
+  if(rec.role!=='owner'){toast('Список устройств видит только владелец');return;}
+  sheet(`<h3>Устройства общего дневника</h3><p class="note">Активных устройств — до 3. Отключённое устройство теряет доступ, а данные на нём остаются.</p><div id="share-dev-list"><p class="note">Загрузка…</p></div><div class="actions"><button class="btn ghost" onclick="closeSheet();render()">Закрыть</button></div>`);
+  shareRefreshDevices();
+}
+async function shareRefreshDevices(){
+  const petId=S.current;const rec=SHARES[petId];if(!rec||!rec.token)return;
+  const box=document.getElementById('share-dev-list');if(!box)return;
+  const r=await shareApi('/devices',{token:rec.token});
+  if(!document.getElementById('share-dev-list'))return;
+  if(r.network){box.innerHTML='<p class="note">Нет связи с сервером.</p>';return;}
+  if(r.status===401){closeSheet();shareAccessClosed(petId);return;}
+  if(!r.ok){box.innerHTML='<p class="note">'+esc(shareErrText(r))+'</p>';return;}
+  rec.memberCount=r.data.members;rec.deviceCount=r.data.activeDevices;shareStoreSave();
+  box.innerHTML=r.data.devices.map(d=>`<div class="share-dev ${d.active?'':'off'}"><div><b>${esc(d.label||'Устройство')}</b>${d.isCurrent?'<span class="share-tag">это устройство</span>':''}<div class="sm note" style="margin:2px 0 0">${d.role==='owner'?'Владелец':'Участник'} · ${d.active?'активно':'отключено'}${d.lastSeen?' · '+esc(shareAgo(d.lastSeen)):''}</div></div>${d.active&&!d.isCurrent?`<button class="btn ghost small" onclick="shareRevokeDevice('${esc(d.deviceId)}')">Отключить</button>`:''}</div>`).join('')||'<p class="note">Устройств нет</p>';
+  shareUpdateStatusUI();
+}
+async function shareRevokeDevice(deviceId){
+  const petId=S.current;const rec=SHARES[petId];if(!rec||!rec.token)return;
+  if(!confirm('Отключить это устройство? Оно потеряет доступ к общему дневнику.'))return;
+  if(window.__shareBusy)return;window.__shareBusy=true;
+  try{
+    const r=await shareApi('/devices/'+encodeURIComponent(deviceId)+'/revoke',{method:'POST',token:rec.token,body:{}});
+    if(r.network){toast('Нет связи с сервером. Попробуйте позже.');return;}
+    if(r.status===401){closeSheet();shareAccessClosed(petId);return;}
+    if(!r.ok){toast(shareErrText(r));return;}
+    rec.memberCount=r.data.members;rec.deviceCount=r.data.activeDevices;shareStoreSave();
+    toast('Устройство отключено');await shareRefreshDevices();
+  }finally{window.__shareBusy=false}
+}
+async function shareLeave(closeAll){
+  const p=P();const rec=SHARES[p.id];if(!rec||!rec.token)return;
+  const isOwner=rec.role==='owner';
+  if(closeAll&&!isOwner)return;
+  if(!confirm(isOwner?'Закрыть общий доступ для всех? Данные на сервере будут удалены, у участников синхронизация остановится. На этом устройстве копия останется.':'Выйти из общего доступа? Синхронизация на этом устройстве остановится, копия данных останется.'))return;
+  if(window.__shareBusy)return;window.__shareBusy=true;
+  try{
+    const r=await shareApi(isOwner?'/family':'/leave',{method:'DELETE',token:rec.token});
+    if(r.network){toast('Нет связи с сервером. Попробуйте позже.');return;}
+    if(r.ok||r.status===401||r.status===404){delete SHARES[p.id];shareStoreSave();closeSheet();render();toast(isOwner?'Общий доступ закрыт':'Вы вышли из общего доступа');return;}
+    if(r.status===403&&r.data&&r.data.error==='owner_cannot_leave'){toast('Владелец может только закрыть доступ');return;}
+    toast(shareErrText(r));
+  }finally{window.__shareBusy=false}
+}
+function shareCard(p){
+  const rec=SHARES[p.id];
+  if(!rec||!rec.token){
+    const notice=SHARE_NOTICES[p.id];
+    return `<div class="card share-card" id="share-card"><h3>Общий доступ</h3>
+      ${notice?`<div class="share-invite"><b>Доступ к общему дневнику закрыт</b><p class="note" style="margin:4px 0">Данные остались на этом устройстве. Если доступ закрыл владелец, подключиться снова можно по новому коду.</p><button class="btn ghost" onclick="shareDismissNotice('${esc(p.id)}')">Понятно</button></div>`:''}
+      <p class="note">Один питомец на 2–3 владельцев и до 3 устройств. Данные синхронизируются через сервер Лапок (lapkidoc.ru) и хранятся на нём, пока доступ открыт.</p>
+      <button class="btn sec" onclick="shareCreate()">Поделиться питомцем</button>
+      <div class="share-sep">Есть код приглашения?</div>
+      <div class="share-join"><input id="share-code-in" value="${esc(shareJoinCode)}" oninput="shareJoinCode=this.value.toUpperCase()" placeholder="8 символов" maxlength="8" autocapitalize="characters" autocomplete="off" aria-label="Код приглашения"><button class="btn" onclick="shareJoin()">Подключиться</button></div>
+    </div>`;
+  }
+  const role=rec.role==='owner'?'owner':'co-owner';
+  const members=rec.memberCount==null?'—':rec.memberCount,devices=rec.deviceCount==null?'—':rec.deviceCount;
+  const inv=rec.invite&&rec.invite.code&&Date.parse(rec.invite.expiresAt)>Date.now()?rec.invite:null;
+  const st=shareStatusOf(rec);
+  return `<div class="card share-card" id="share-card"><h3>Общий доступ <span class="share-badge">Общий</span></h3>
+    <div class="share-status ${st==='syncing'?'syncing':st==='offline'?'offline':''}" data-pet="${esc(p.id)}" id="share-status-${esc(p.id)}">${shareStatusText(st)}</div>
+    <p class="note" data-share-counts="${esc(p.id)}" style="margin:0 0 8px">Участников: ${members} из 3 · устройств: ${devices} из 3</p>
+    <p class="note" style="margin:0 0 10px">Вы — ${role==='owner'?'владелец':'участник'}. ${role==='owner'?'Вы можете приглашать, отключать устройства и закрыть доступ.':'Приглашения и список устройств доступны владельцу; выйти можно в любой момент.'}</p>
+    ${inv?`<div class="share-invite"><div class="note" style="margin:0">Код приглашения${inv.expiresAt?' (до '+esc(shareUntil(inv.expiresAt))+')':''}</div><div class="share-code">${esc(inv.code)}</div><div class="share-link">${esc(shareInviteLink(inv.code))}</div><div class="actions" style="margin-top:4px"><button class="btn" onclick="shareCopy('${esc(inv.code)}')">Скопировать код</button><button class="btn sec" onclick="shareCopy('${esc(shareInviteLink(inv.code))}')">Скопировать ссылку</button></div></div>`:''}
+    ${role==='owner'?`<button class="btn sec" ${members>=3?'disabled':''} onclick="shareInvite()">${members>=3?'Участников уже 3':'Пригласить'}</button>
+      <button class="btn sec" onclick="shareOpenDevices()">Устройства и отключение</button>
+      <button class="btn ghost" style="color:var(--red)" onclick="shareLeave(true)">Закрыть доступ для всех</button>`
+    :`<button class="btn ghost" style="color:var(--red)" onclick="shareLeave(false)">Выйти из общего доступа</button>`}
+  </div>`;
+}
+function shareInit(){
+  try{const params=new URLSearchParams(location.search);const code=(params.get('join')||'').trim();if(code){sharePendingCode=code.toUpperCase();params.delete('join');const q=params.toString();history.replaceState(null,'',location.pathname+(q?'?'+q:'')+location.hash)}}catch(e){}
+  if(sharePendingCode){const c=sharePendingCode;sharePendingCode='';shareOpenJoinPrompt(c)}
+  window.addEventListener('online',()=>shareTick());
+  window.addEventListener('offline',()=>{for(const id in SHARES){if(SHARES[id])SHARES[id].status='offline'}shareStoreSave();shareUpdateStatusUI()});
+  window.addEventListener('focus',()=>shareTick());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')shareTick()});
+  setInterval(()=>{if(document.visibilityState==='visible')shareTick()},25000);
+  setTimeout(()=>{shareTick()},400);
+}
 render();
+shareInit();
 if(location.protocol!=='file:'&&'serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 <!-- lapki-feedback:start -->
