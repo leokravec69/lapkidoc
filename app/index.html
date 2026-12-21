@@ -539,18 +539,27 @@ function ageAt(birth,date){
 }
 function repeatText(n){if(!n)return '';if(n===1)return 'каждый день';if(n%365===0)return 'раз в '+(n/365>1?n/365+' года':'год');if(n%30===0&&n<365)return 'раз в '+(n/30>1?n/30+' '+plural(n/30,'месяц','месяца','месяцев'):'месяц');if(n%7===0)return 'раз в '+(n/7>1?n/7+' '+plural(n/7,'неделю','недели','недель'):'неделю');return 'раз в '+n+' '+plural(n,'день','дня','дней')}
 /* ============ ЛОГИКА ============ */
+function prepOf(u){
+  if(!u||u.cat!=='vac'||!(+u.prepDays>0))return null;
+  const days=+u.prepDays===14?14:10;const txt=String(u.prepText||'').trim();
+  const pid=u.kind==='plan'?'prep-plan-'+u.id:'prep-auto-'+(u.src||String(u.id).replace(/^auto-/,''));
+  const note='Прививка «'+u.title+'» — '+fmt(u.date)+'.'+(txt?' Надо: '+txt+'.':'');
+  return {id:pid,cat:'vac',title:'Подготовка к прививке'+(txt?': '+txt:''),date:addDays(u.date,-days),time:u.time||'',note,repeat:0,until:'',kind:'prep',prepDays:days,prepText:txt,prepTarget:u.id,prepVaccineDate:u.date,prepVaccineTitle:u.title};
+}
 function upcoming(p=P()){
   const out=p.plans.map(x=>({...x,kind:'plan'}));const last={};
   p.records.forEach(r=>{if(!r.repeat)return;const k=r.cat+'|'+r.title.trim().toLowerCase();if(!last[k]||r.date>last[k].date)last[k]=r});
   Object.values(last).forEach(r=>{if(r.stopped)return;const next=(r.nextDate&&r.nextDate>r.date)?r.nextDate:addDays(r.date,r.repeat);if(r.until&&next>r.until)return;
     if(p.plans.some(x=>x.cat===r.cat&&x.title.trim().toLowerCase()===r.title.trim().toLowerCase()&&x.date>=r.date))return;
-    out.push({id:'auto-'+r.id,cat:r.cat,title:r.title,date:next,time:r.nextTime||r.time||'',note:r.note||'',repeat:r.repeat,until:r.until,kind:'auto',src:r.id,from:r.date})});
-  return out.sort((a,b)=>a.date.localeCompare(b.date));
+    out.push({id:'auto-'+r.id,cat:r.cat,title:r.title,date:next,time:r.nextTime||r.time||'',note:r.note||'',repeat:r.repeat,until:r.until,kind:'auto',src:r.id,from:r.date,prepDays:r.prepDays||0,prepText:r.prepText||''})});
+  const base=out.sort((a,b)=>a.date.localeCompare(b.date));const all=[];
+  base.forEach(u=>{all.push(u);const q=prepOf(u);if(q)all.push(q)});
+  return all.sort((a,b)=>a.date.localeCompare(b.date));
 }
 function lastOf(p,cat){return [...p.records].filter(r=>r.cat===cat).sort((a,b)=>b.date.localeCompare(a.date))[0]}
-function nextOf(p,cat){return upcoming(p).find(u=>u.cat===cat)}
-function badge(dt){const n=diff(today(),dt);
-  if(n<0)return `<span class="badge b-late">просрочено ${-n} дн.</span>`;if(n===0)return `<span class="badge b-soon">сегодня</span>`;
+function nextOf(p,cat){return upcoming(p).find(u=>u.cat===cat&&u.kind!=='prep')}
+function badge(dt,prep){const n=diff(today(),dt);
+  if(n<0)return `<span class="badge b-late">${prep?'пора подготовиться':'просрочено '+(-n)+' дн.'}</span>`;if(n===0)return `<span class="badge b-soon">сегодня</span>`;
   if(n===1)return `<span class="badge b-soon">завтра</span>`;if(n<=7)return `<span class="badge b-soon">через ${n} дн.</span>`;return `<span class="badge b-ok">через ${n} дн.</span>`}
 const icon=c=>`<div class="ic" style="background:color-mix(in srgb,${CATS[c].c} 16%,white)">${CATS[c].i}</div>`;
 const petIcon=p=>p.photo?`<img src="${p.photo}" alt="">`:SPECIES[p.species].i;
@@ -660,9 +669,9 @@ function wBday(p){
 }
 function wTip(p){const list=TIPS[p.species]||TIPS.dog;const i=Math.floor(Date.now()/864e5)%list.length;
   return `<div class="w wide tip"><div class="lbl">💡 Совет дня</div><div style="margin-top:6px;font-weight:550">${list[i]}</div></div>`}
-function upRow(u){return `<div class="row tap" role="button" tabindex="0" onclick="openTask('${u.id}')">${icon(u.cat)}<div class="grow"><div class="t">${esc(u.title)}</div><div class="s">${fmt(u.date)}${u.time?' · '+u.time:''}${u.repeat?' · '+repeatText(u.repeat):''}</div></div>
-  <div style="text-align:right">${badge(u.date)}</div><span class="chev">›</span></div>`}
-function dueCard(up){const d=up.filter(u=>u.date<=today());return d.length?`<div class="card due"><h3>⏰ Ждут отметки</h3><p class="note" style="margin:-4px 0 4px">Нажмите, чтобы отметить «Сделали» или перенести дату.</p>${d.map(upRow).join('')}</div>`:''}
+function upRow(u){return `<div class="row tap" role="button" tabindex="0" onclick="openTask('${u.id}')">${icon(u.cat)}<div class="grow"><div class="t">${esc(u.title)}</div><div class="s">${fmt(u.date)}${u.time?' · '+u.time:''}${u.repeat?' · '+repeatText(u.repeat):''}${u.kind==='prep'?' · прививка '+fmt(u.prepVaccineDate):''}</div></div>
+  <div style="text-align:right">${badge(u.date,u.kind==='prep')}</div><span class="chev">›</span></div>`}
+function dueCard(up){const d=up.filter(u=>u.date<=today());return d.length?`<div class="card due"><h3>⏰ Ждут отметки</h3><p class="note" style="margin:-4px 0 4px">${d.some(x=>x.kind==='prep')?'Нажмите: подготовка к прививке откроет подсказку, остальное можно отметить «Сделали» или перенести дату.':'Нажмите, чтобы отметить «Сделали» или перенести дату.'}</p>${d.map(upRow).join('')}</div>`:''}
 function recRow(r){return `<div class="row" role="button" tabindex="0" onclick="openAdd(null,'${r.id}')">${icon(r.cat)}<div class="grow"><div class="t">${esc(r.title)}</div><div class="s">${fmt(r.date)}${r.repeat&&!r.stopped?' · '+repeatText(r.repeat):''}${r.note?' · '+esc(r.note):''}</div></div></div>`}
 
 /* --- Календарь --- */
@@ -731,12 +740,13 @@ function closeSheet(){if(typeof voiceStop==='function')voiceStop();document.getE
 let F={};
 function openAdd(cat,id,date){const p=P();const r=id?p.records.find(x=>x.id===id):null;
   F=r?{...r,mode:'rec'}:{id:null,cat:cat||'vac',title:'',date:date||today(),note:'',repeat:0,until:'',mode:'new',status:(date&&date>today())?'plan':'done'};formSheet()}
-function openUp(id){const u=upcoming().find(x=>x.id===id);if(!u)return;if(u.kind==='plan'){F={...u,mode:'plan'};formSheet()}else openAdd(null,u.src)}
+function openUp(id){const u=upcoming().find(x=>x.id===id);if(!u)return;if(u.kind==='prep'){openTask(id);return}if(u.kind==='plan'){F={...u,mode:'plan'};formSheet()}else openAdd(null,u.src)}
 const REPS=[[0,'Не повторять'],[1,'Каждый день'],[7,'Раз в неделю'],[14,'Раз в 2 недели'],[21,'Раз в 3 недели'],[30,'Раз в месяц'],[35,'Раз в 35 дней'],[42,'Раз в 6 недель'],[84,'Раз в 12 недель'],[90,'Раз в 3 месяца'],[150,'Раз в 5 месяцев'],[180,'Раз в полгода'],[365,'Раз в год']];
 function formSheet(){const p=P();const reps=REPS.concat(F.repeat&&!REPS.some(r=>r[0]===+F.repeat)?[[+F.repeat,repeatText(+F.repeat)]]:[]);
   sheet(`<h3>${F.mode==='rec'?'Запись':F.mode==='plan'?'Запланировано':'Новая запись · '+esc(p.name)}</h3>
   <label>Что</label><div class="cats">${Object.keys(CATS).map(k=>`<button class="${F.cat===k?'on':''}" onclick="setF('cat','${k}')">${CATS[k].i} ${CATS[k].n}</button>`).join('')}</div>
   ${F.mode==='new'?`<label>Статус</label><div class="cats"><button class="${F.status==='done'?'on':''}" onclick="setF('status','done')">✓ Уже сделано</button><button class="${F.status==='plan'?'on':''}" onclick="setF('status','plan')">🗓 Запланировать</button></div>`:''}
+  ${F.cat==='vac'?prepBlock():''}
   <label>Название / препарат</label><input id="f-title" value="${esc(F.title)}" placeholder="Например: ${esc(tpl(p.species,F.cat)[0]?.[0]||'')}">
   <div class="chips">${tpl(p.species,F.cat).map((t,i)=>`<button onclick="useT(${i})">${esc(t[0])}${t[1]?' · '+repeatText(t[1]):''}</button>`).join('')}</div>
   <div class="two"><div><label>Дата</label><input type="date" id="f-date" value="${F.date}"></div><div><label>Повторять</label><select id="f-rep">${reps.map(o=>`<option value="${o[0]}" ${+F.repeat===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div></div>
@@ -745,20 +755,37 @@ function formSheet(){const p=P();const reps=REPS.concat(F.repeat&&!REPS.some(r=>
   ${F.mode==='rec'&&F.repeat?`<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-stop" ${F.stopped?'checked':''} style="width:auto;-webkit-appearance:checkbox;appearance:auto"> Больше не повторять</label>`:''}
   <div class="actions">${F.mode!=='new'?`<button class="btn ghost" onclick="delF()">Удалить</button>`:''}<button class="btn" onclick="saveF()">Сохранить</button></div>
 `)}
-function keepInputs(){const g=id=>document.getElementById(id);if(!g('f-title'))return;F.title=g('f-title').value;F.date=g('f-date').value;F.repeat=+g('f-rep').value;F.until=g('f-until').value;F.note=g('f-note').value}
+function prepBlock(){const on=+F.prepDays>0;return `<div style="margin:10px 0;padding:10px 12px;border:1px solid var(--line);border-radius:14px"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="f-prep-on" ${on?'checked':''} style="width:auto;-webkit-appearance:checkbox;appearance:auto" onchange="prepToggle(this.checked)"> Подготовка к прививке: напомнить заранее</label>
+  ${on?`<div class="two"><div><label>За сколько дней</label><select id="f-prep-days" onchange="setF('prepDays',+this.value)"><option value="10" ${+F.prepDays===10?'selected':''}>за 10 дней</option><option value="14" ${+F.prepDays!==10?'selected':''}>за 14 дней</option></select></div></div>
+  <label>Что сделать</label><input id="f-prep-text" value="${esc(F.prepText||'')}" placeholder="Например: обработка от клещей">`:''}
+  <p class="note" style="margin:6px 0 0">Напомним за выбранное число дней до прививки отдельным делом.</p></div>`}
+function prepToggle(on){keepInputs();F.prepDays=on?(+F.prepDays>0?+F.prepDays:14):0;formSheet()}
+function keepInputs(){const g=id=>document.getElementById(id);if(!g('f-title'))return;F.title=g('f-title').value;F.date=g('f-date').value;F.repeat=+g('f-rep').value;F.until=g('f-until').value;F.note=g('f-note').value;
+  if(g('f-prep-on')){F.prepDays=g('f-prep-on').checked?+(g('f-prep-days')?.value||F.prepDays||14):0;const pt=g('f-prep-text');if(pt)F.prepText=pt.value}}
 function setF(k,v){keepInputs();F[k]=v;formSheet()}
 function useT(i){keepInputs();const t=tpl(P().species,F.cat)[i];F.title=t[0];F.repeat=t[1];formSheet()}
 function saveF(doneNow){const p=P();keepInputs();const stop=document.getElementById('f-stop');if(!F.title.trim())F.title=CATS[F.cat].n;if(!F.date){toast('Укажите дату');return}
   if((F.mode==='rec'||(F.mode==='new'&&F.status==='done'))&&F.date>today()){toast('Эта дата ещё не наступила. Выберите «Запланировать»');return}
   const oldRecords=JSON.parse(JSON.stringify(p.records)),oldPlans=JSON.parse(JSON.stringify(p.plans));
-  const base={cat:F.cat,title:F.title.trim(),date:F.date,note:F.note.trim(),repeat:+F.repeat||0,until:F.until||''};
+  const prep=(F.cat==='vac'&&+F.prepDays>0)?{prepDays:+F.prepDays===14?14:10,prepText:(F.prepText||'').trim()}:{prepDays:0,prepText:''};
+  const base={cat:F.cat,title:F.title.trim(),date:F.date,note:F.note.trim(),repeat:+F.repeat||0,until:F.until||'',prepDays:prep.prepDays,prepText:prep.prepText};
   if(F.mode==='rec')Object.assign(p.records.find(r=>r.id===F.id),base,{stopped:stop?stop.checked:false});
   else if(F.mode==='plan'){p.plans=p.plans.filter(x=>x.id!==F.id);if(doneNow)p.records.push({...base,id:uid(),date:today()});else p.plans.push({...F,...base,id:F.id})}
   else{if(F.status==='plan')p.plans.push({...base,id:uid()});else p.records.push({...base,id:uid()})}
   if(!save()){p.records=oldRecords;p.plans=oldPlans;return;}closeSheet();render();toast(F.status==='plan'&&F.mode==='new'?'Запланировано 🗓':'Сохранено ✓')}
 function delF(){if(!confirm('Удалить запись?'))return;const p=P();p.records=p.records.filter(r=>r.id!==F.id);p.plans=p.plans.filter(x=>x.id!==F.id);save();closeSheet();render()}
 let T=null;
-function openTask(id){const u=upcoming().find(x=>x.id===id);if(!u)return;T=u;const t=today(),late=u.date<t,can=u.date<=t;
+function openTask(id){const u=upcoming().find(x=>x.id===id);if(!u)return;T=u;
+  if(u.kind==='prep'){
+    sheet(`<h3>💉 ${esc(u.title)}</h3><div class="s" style="margin:-4px 0 2px">${badge(u.date,true)} · ${fmt(u.date)}${u.time?' · '+u.time:''}</div>
+    <p class="note" style="font-size:15px;line-height:1.5">${esc(u.note||'')}</p>
+    <div class="tk"><div class="tk-h">💉 Прививка</div><div style="font-weight:650">${esc(u.prepVaccineTitle||'Прививка')}</div><div class="s">${fmt(u.prepVaccineDate)}</div>
+      <p class="note" style="margin-top:6px">${u.date<today()?'Дата подготовки прошла — пора подготовиться.':'Подготовка — за '+u.prepDays+' '+plural(u.prepDays,'день','дня','дней')+' до прививки.'}</p></div>
+    <button class="btn" onclick="openUp('${u.prepTarget}')">Открыть прививку</button>
+    <button class="btn ghost" style="margin-top:10px" onclick="closeSheet()">Закрыть</button>`);
+    return;
+  }
+  const t=today(),late=u.date<t,can=u.date<=t;
   sheet(`<h3>${CATS[u.cat].i} ${esc(u.title)}</h3><div class="s" style="margin:-4px 0 2px">${badge(u.date)} ${u.repeat?repeatText(u.repeat):''}${u.note?' · '+esc(u.note):''}</div>
   ${late?`<p class="note" style="color:var(--red);font-weight:600">Срок был ${fmt(u.date)}. Сделали — отметьте ниже. Не успели — перенесите дату. Само ничего не сдвинется.</p>`:''}
   <div class="tk"><div class="tk-h">🗓 ${late?'Не сделали? Перенести':'Когда сделать'}</div>
@@ -861,13 +888,17 @@ async function openICS(text){
 }
 function saveICS(){const t=buildICS();if(t)shareFile(`${P().name}-напоминания.ics`,t,'text/calendar')}
 function exportICS(){const t=buildICS();if(t){goal('calendar_export');openICS(t)}}
-function buildICS(){const p=P();const up=upcoming(p).filter(u=>u.date>=addDays(today(),-1));if(!up.length){toast('Нет запланированных дел');return null}
+function buildICS(){const p=P();const up=upcoming(p).filter(u=>u.date>=addDays(today(),-1)||u.kind==='prep');if(!up.length){toast('Нет запланированных дел');return null}
   const [hh,mm]=(S.remindTime||'10:00').split(':');const stamp=new Date().toISOString().replace(/[-:]/g,'').slice(0,15)+'Z';
   const e=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
   const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Lapki//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:'+e(p.name+' — здоровье')];
-  up.forEach(u=>{const d=u.date.replace(/-/g,'');const [h2,m2]=(u.time||(hh+':'+mm)).split(':');L.push('BEGIN:VEVENT','UID:'+p.id+'-'+u.id+'@lapki','DTSTAMP:'+stamp,'DTSTART:'+d+'T'+h2+m2+'00','DURATION:PT15M','SUMMARY:'+e(CATS[u.cat].i+' '+p.name+': '+u.title),'DESCRIPTION:'+e((u.note||'')+(u.repeat?' ('+repeatText(u.repeat)+')':'')));
+  up.forEach(u=>{const d=u.date.replace(/-/g,'');const [h2,m2]=(u.time||(hh+':'+mm)).split(':');const prep=u.kind==='prep';
+    const desc=prep?((u.note||'')+' (подготовка за '+u.prepDays+' дн. до прививки)'):((u.note||'')+(u.repeat?' ('+repeatText(u.repeat)+')':''));
+    L.push('BEGIN:VEVENT','UID:'+p.id+'-'+u.id+'@lapki','DTSTAMP:'+stamp,'DTSTART:'+d+'T'+h2+m2+'00','DURATION:PT15M','SUMMARY:'+e(CATS[u.cat].i+' '+p.name+': '+u.title),'DESCRIPTION:'+e(desc));
     if(u.repeat){let rr='RRULE:FREQ=DAILY;INTERVAL='+u.repeat;rr+=u.until?';UNTIL='+u.until.replace(/-/g,'')+'T235959':(u.repeat>1?';COUNT=6':';COUNT=30');L.push(rr)}
-    if(u.repeat!==1)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Завтра','TRIGGER:-P1D','END:VALARM');L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Сегодня','TRIGGER:PT0M','END:VALARM');if(u.repeat!==1)['P1D','P2D'].forEach(x=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Если ещё не сделали — отметьте в приложении','TRIGGER;RELATED=START:'+x,'END:VALARM'));L.push('END:VEVENT')});
+    if(prep){L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Пора подготовиться к прививке','TRIGGER:PT0M','END:VALARM')}
+    else{if(u.repeat!==1)L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Завтра','TRIGGER:-P1D','END:VALARM');L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Сегодня','TRIGGER:PT0M','END:VALARM');if(u.repeat!==1)['P1D','P2D'].forEach(x=>L.push('BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Если ещё не сделали — отметьте в приложении','TRIGGER;RELATED=START:'+x,'END:VALARM'))}
+    L.push('END:VEVENT')});
   L.push('END:VCALENDAR');return L.join('\r\n')}
 
 
