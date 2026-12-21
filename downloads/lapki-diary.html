@@ -332,7 +332,10 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .app-brand a{letter-spacing:.075em}
 
 </style>
-<script>function goal(){}</script>
+<script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
+<link rel="stylesheet" href="/assets/consent.css?v=20261221">
+<script src="/assets/analytics.js?v=20261221" defer></script>
+<script src="/assets/consent.js?v=20261221" defer></script>
 </head>
 <body>
 <header><div class="app-brand"><a href="https://leokravec69.github.io/lapkidoc">ЛАПКИ</a><small>Дневник питомца</small></div><div class="pets" id="pets"></div></header>
@@ -646,7 +649,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
     <div class="actions"><button class="btn sec" onclick="backup()">Скачать копию</button><button class="btn ghost" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button></div></div>
   <button class="btn ghost" style="color:var(--red);margin:6px 0" onclick="delPet()">Удалить питомца «${esc(p.name)}»</button>
   <button class="btn sec" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button>
-  <a href="https://leokravec69.github.io/lapkidoc/app/help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a>
+  <a href="https://leokravec69.github.io/lapkidoc/app/help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a><a href="https://lapkidoc.ru/privacy.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">Политика обработки персональных данных</a>
   <p class="note" style="text-align:center;padding:4px 20px">Интервалы в шаблонах ориентировочные — схему прививок и обработок уточняйте у ветеринара.</p>`}
 function delPet(){const p=P();if(!confirm('Удалить '+p.name+' и все записи? Это нельзя отменить.'))return;S.pets=S.pets.filter(x=>x.id!==p.id);S.current=S.pets[0]?.id||null;save();OB={step:0};tab='home';render()}
 
