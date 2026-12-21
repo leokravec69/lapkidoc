@@ -262,6 +262,10 @@ svg.chart{width:100%;height:150px}
 .ahint small{opacity:.7;font-size:12px}
 @keyframes bounce{50%{transform:translate(-50%,8px)}}
 .row.tap{cursor:pointer}.row .chev{color:var(--muted,#b9aeb5);font-size:20px;margin-left:2px}
+.shw .cats{margin-top:2px}
+.aw-th{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}
+.aw-ic{width:46px;height:46px;border-radius:12px;background:var(--soft,#f3ece4);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.aw-big{width:100%;max-height:320px;object-fit:contain;border-radius:14px;background:#f4f1ee;margin-top:4px;cursor:pointer}
 .tk{background:color-mix(in srgb,var(--accent) 6%,white);border-radius:16px;padding:12px 14px;margin-top:12px}
 .tk-h{font-weight:800;font-size:15px;margin-bottom:4px}
 .btn[disabled]{opacity:.38}
@@ -723,6 +727,47 @@ function chart(ws){const W=320,H=150,pd=24,b=P().birth;const xs=ws.map(w=>b?diff
 function weightCard(){const ws=[...P().weights].sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚖️ Вес по возрасту</h3><button class="btn small sec" onclick="openWeight()">＋ Вес</button></div>${ws.length>1?chart(ws):ws.length?'<p class="note">График появится после второго взвешивания.</p>':''}${weightRows(ws)}${ws.length?'<p class="note" style="margin-top:6px">Возраст на день взвешивания. Нажмите на строку, чтобы удалить.</p>':''}</div>`}
 
+/* ============ ВЫСТАВКИ И НАГРАДЫ ============ */
+const SHOW_ST=[['yes','Участвуем'],['want','Хотим попробовать'],['no','Не участвуем']];
+const SHOW_INT={dog:[['shows','🏆 Выставки'],['train','🎓 Дрессировка'],['sport','🥏 Спорт: аджилити, фрисби'],['photo','📸 Фотосессии'],['travel','✈️ Путешествия'],['friendly','☕ Дог-френдли места'],['breed','🐾 Разведение']],
+  cat:[['shows','🏆 Выставки'],['photo','📸 Фотосессии'],['travel','✈️ Путешествия'],['games','🧶 Игры и игрушки'],['groom','✂️ Груминг'],['breed','🐾 Разведение']]};
+const AW_HINT={dog:['ЛПП — лучший представитель породы','CAC','CACIB','Юный чемпион России','Чемпион России','Лучший щенок','Лучший беби'],
+  cat:['Best in Show','Номинация','CAC','CACIB','Чемпион','Интерчемпион','Лучший котёнок']};
+function shSp(){return P().species}
+function shData(){const h=P();if(!h.show)h.show={st:'',ints:[],awards:[]};h.show.ints=h.show.ints||[];h.show.awards=h.show.awards||[];return h.show}
+function shRender(){const y=window.scrollY;render();window.scrollTo(0,y)}
+function setShowSt(k){const s=shData();const prev=s.st;s.st=s.st===k?'':k;if(!save()){s.st=prev;return}shRender()}
+function toggleShowInt(k){const s=shData();const prev=s.ints;s.ints=s.ints.includes(k)?s.ints.filter(x=>x!==k):[...s.ints,k];if(!save()){s.ints=prev;return}shRender()}
+function showCard(){const s=shData(),sp=shSp();const aw=[...s.awards].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  return `<div class="card shw"><h3>Выставки и награды</h3>
+    <label>Участвуете в выставках?</label><div class="cats">${SHOW_ST.map(([k,l])=>`<button class="${s.st===k?'on':''}" onclick="setShowSt('${k}')">${l}</button>`).join('')}</div>
+    ${s.st!=='no'?`<label style="margin-top:14px">Награды и титулы</label>
+    ${aw.length?aw.map(a=>`<div class="row tap" onclick="openAward('${a.id}')">${a.photo?`<img class="aw-th" src="${a.photo}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',a.event].filter(Boolean).map(esc).join(' · ')}</div></div><span class="chev">›</span></div>`).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом — фото сохранится здесь.</div>`}
+    <button class="btn sec" style="margin-top:10px" onclick="openAward()">＋ Добавить награду</button>`:''}
+    <label style="margin-top:14px">Что ${sp==='cat'?'вам и кошке':'вам и собаке'} интересно</label>
+    <div class="cats">${(SHOW_INT[sp]||SHOW_INT.dog).map(([k,l])=>`<button class="${s.ints.includes(k)?'on':''}" onclick="toggleShowInt('${k}')">${l}</button>`).join('')}</div>
+    <p class="note" style="margin-top:8px">По интересам будем подбирать новости и мероприятия.</p></div>`}
+let AWD=null;
+function openAward(id){const s=shData();const a=id?s.awards.find(x=>x.id===id):null;AWD=a?{...a}:{id:'',date:today(),title:'',event:'',note:'',photo:''};awSheet()}
+function awKeep(){const g=k=>document.getElementById('aw-'+k);if(!g('title'))return;['date','title','event','note'].forEach(k=>AWD[k]=g(k).value.trim())}
+function awSheet(){const sp=shSp();
+  sheet(`<h3>${AWD.id?'Награда':'Новая награда'}</h3>
+    <label>Награда или титул</label><input id="aw-title" list="aw-hints" value="${esc(AWD.title)}" placeholder="${sp==='cat'?'Best in Show':'ЛПП, CAC, Юный чемпион…'}"><datalist id="aw-hints">${(AW_HINT[sp]||AW_HINT.dog).map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
+    <div class="two"><div><label>Дата</label><input type="date" id="aw-date" value="${AWD.date||''}" max="${today()}"></div><div><label>Выставка</label><input id="aw-event" value="${esc(AWD.event)}" placeholder="«Евразия 2026»"></div></div>
+    <label>Заметка</label><input id="aw-note" value="${esc(AWD.note)}" placeholder="Судья, оценка, город…">
+    <label>Фото диплома</label>${AWD.photo?`<img class="aw-big" src="${AWD.photo}" alt="" onclick="awPickPhoto()">`:`<button class="btn ghost" onclick="awPickPhoto()">📷 Добавить фото</button>`}
+    <div class="actions">${AWD.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delAward()">Удалить</button>`:''}<button class="btn" onclick="saveAward()">Сохранить</button></div>`)}
+function awPickPhoto(){awKeep();let i=document.getElementById('awPhotoIn');
+  if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.id='awPhotoIn';i.hidden=true;document.body.appendChild(i);
+    i.onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);
+      img.onload=()=>{const m=1000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);AWD.photo=c.toDataURL('image/jpeg',.72);awSheet()};img.src=url;e.target.value=''}}
+  i.click()}
+function saveAward(){awKeep();if(!AWD.title){toast('Напишите награду или титул');return}const s=shData();const prev=JSON.parse(JSON.stringify(s.awards));
+  if(AWD.id){const i=s.awards.findIndex(x=>x.id===AWD.id);if(i<0){toast('Награда не найдена');return}s.awards[i]={...AWD}}else{AWD.id=uid();s.awards.push({...AWD})}
+  if(!save()){s.awards=prev;return}closeSheet();shRender();toast('Награда сохранена 🏆')}
+function delAward(){if(!confirm('Удалить эту награду?'))return;const s=shData();const prev=s.awards;s.awards=s.awards.filter(x=>x.id!==AWD.id);if(!save()){s.awards=prev;return}closeSheet();shRender()}
+
 /* --- Профиль питомца --- */
 function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b style="text-align:right">${esc(v)}</b></div>`:'';
   return `<div class="card hero"><div class="avatar" role="button" tabindex="0" aria-label="Изменить фото" onclick="photoTarget='${p.id}';document.getElementById('photoIn').click()">${petIcon(p)}</div><div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">Нажмите на фото, чтобы сменить</div></div></div>
@@ -732,6 +777,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
     ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
     <button class="btn ghost" style="margin-top:12px" onclick="openPetForm('${p.id}')">✏️ Изменить данные и цвет</button></div>
+  ${showCard()}
   ${weightCard()}
   <div class="card"><h3>🔔 Напоминания</h3><p class="note">Приложение работает без интернета, но присылать уведомления само не может. Ближайшие дела выгружаются в календарь телефона — напоминания зависят от настроек календаря.</p>
     <label>Время напоминания</label><input type="time" value="${S.remindTime}" onchange="S.remindTime=this.value;save()">
