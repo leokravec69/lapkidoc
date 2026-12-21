@@ -361,6 +361,42 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .share-sep{margin:14px 0 4px;font-size:13px;font-weight:700;color:var(--muted)}
 .share-muted{font-size:12px;color:var(--muted);margin-top:6px}
 @media(max-width:380px){.share-join{flex-wrap:wrap}.share-join .btn{width:100%}}
+
+/* Сворачиваемые блоки на главной */
+.collapse-h{margin:0}
+.collapse-btn{display:flex;align-items:center;gap:8px;width:100%;background:none;color:var(--ink);padding:0 2px;text-align:left;font:inherit}
+.collapse-title{font-size:18px;font-weight:800;letter-spacing:-.02em;flex:1;min-width:0}
+.collapse-total{font-size:14px;font-weight:700;color:var(--muted);white-space:nowrap}
+.collapse-chev{color:var(--muted);font-size:16px;line-height:1;transition:transform .18s;flex:none}
+.collapse-btn[aria-expanded="true"] .collapse-chev{transform:rotate(180deg)}
+.collapse-body{margin-top:10px}
+@media(max-width:360px){.collapse-btn{flex-wrap:wrap}.collapse-total{order:3;width:100%;white-space:normal}}
+
+/* Дневник тренировок */
+.train-summary{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.train-summary>div{background:color-mix(in srgb,var(--accent) 6%,white);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.train-summary b{font-size:22px;line-height:1.1}
+.train-summary span{font-size:12px;color:var(--muted);line-height:1.3;overflow-wrap:anywhere}
+@media(max-width:360px){.train-summary{grid-template-columns:1fr}}
+.train-row{display:block;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin:10px 0;color:var(--ink)}
+.train-row:active{transform:scale(.99)}
+.train-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.train-top b{font-size:15px}
+.train-sport{font-size:12px;font-weight:800;color:var(--accent);background:var(--soft);border-radius:999px;padding:2px 9px;max-width:100%;overflow-wrap:anywhere}
+.train-meta{font-size:13px;font-weight:700;color:var(--muted);margin-top:4px}
+.train-txt{font-size:13px;color:var(--muted);margin-top:4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.tr-add{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.tr-add input{flex:1 1 180px;min-width:0}
+.tr-add .btn{flex:none;width:auto;padding:10px 12px;font-size:14px}
+.tr-task{display:flex;align-items:flex-start;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.tr-task:last-child{border-bottom:0}
+.tr-check{display:flex;align-items:flex-start;gap:9px;flex:1;min-width:0;margin:0;font-size:15px;color:var(--ink);font-weight:600;cursor:pointer}
+.tr-check input{width:22px;height:22px;flex:none;margin:0;padding:0;accent-color:var(--accent);-webkit-appearance:checkbox;appearance:auto}
+.tr-check span{overflow-wrap:anywhere}
+.tr-done{text-decoration:line-through;color:var(--muted)}
+.tr-del{flex:none;background:#f2ebe5;color:var(--ink);border-radius:10px;width:34px;height:34px;font-size:15px}
+.voice-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;width:auto;padding:8px 12px;font-size:13px;border-radius:11px}
+.voice-btn.listening{background:#fde0e2;color:var(--red)}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
 <link rel="stylesheet" href="/assets/consent.css?v=20261221">
@@ -536,7 +572,7 @@ function render(){
   applyTheme();updateIcon();
   document.getElementById('pets').innerHTML=S.pets.map(p=>`<button class="pet ${p.id===P().id?'on':''}" onclick="switchPet('${p.id}')"><span class="mini">${petIcon(p)}</span>${esc(p.name)}${shareBadgeMini(p)}</button>`).join('')+`<button class="addpet" aria-label="Добавить питомца" onclick="openPetForm()">＋</button>`;
   document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  document.getElementById('view').innerHTML={home:homeV,cal:calV,log:logV,pet:petV,news:newsV}[tab]();
+  document.getElementById('view').innerHTML={home:homeV,cal:calV,log:logV,pet:petV,news:newsV,train:trainV}[tab]();
   if(tab==='home')renderUnifiedExtras();
 }
 function switchPet(id){if(id!==S.current){pauseWalk(petSwitchMessage);summaryDate="";}S.current=id;save();render();window.scrollTo(0,0)}
@@ -574,7 +610,7 @@ function homeV(){
   const p=P();const up=upcoming(p);const soon=up.filter(u=>u.date>today()&&diff(today(),u.date)<=30);
   return `${installBanner()}<div class="card hero"><div class="avatar">${petIcon(p)}</div>
     <div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
-    <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button><button class="pill" type="button" onclick="openShare()">🤝 Поделиться</button></div></div></div>
+    <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button><button class="pill" type="button" onclick="openShare()">🤝 Поделиться</button><button class="pill" type="button" onclick="openTrainings()">🏋️ Тренировки</button></div></div></div>
   ${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
   <div class="card"><h3>Ближайшие 30 дней</h3>${soon.length?soon.map(upRow).join(''):`<div class="empty">Ничего не запланировано 🎉<br>Отметьте сделанную прививку или таблетку с повтором — следующая дата посчитается сама.</div>`}</div>`;
 }
@@ -672,6 +708,7 @@ function weightCard(){const ws=[...P().weights].sort((a,b)=>a.date.localeCompare
 function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b style="text-align:right">${esc(v)}</b></div>`:'';
   return `<div class="card hero"><div class="avatar" role="button" tabindex="0" aria-label="Изменить фото" onclick="photoTarget='${p.id}';document.getElementById('photoIn').click()">${petIcon(p)}</div><div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">Нажмите на фото, чтобы сменить</div></div></div>
   ${shareCard(p)}
+  <div class="card"><h3>🏋️ Тренировки</h3><p class="note" style="margin:0 0 10px">Дневник занятий: задачи, что получилось, план на следующий раз. Несколько тренировок в день и любой вид спорта.</p><button class="btn sec" onclick="openTrainings()">Открыть дневник тренировок</button></div>
   <div class="card">${kv('Вид',SPECIES[p.species].n)}${kv('Порода',p.breed)}${kv('Пол',p.sex)}${kv('Дата рождения',p.birth?(fmt(p.birth)+(parse(p.birth).getFullYear()===new Date().getFullYear()?' '+new Date().getFullYear():'')):'')}${kv('Возраст',age(p.birth))}
     ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
@@ -690,7 +727,7 @@ function delPet(){const p=P();const shared=SHARES[p.id];if(!confirm('Удали�
 
 /* ============ ФОРМЫ ============ */
 function sheet(html){if(pauseWalk('Пауза: открыта форма.'))render();document.getElementById('sheet').innerHTML='<div class="grab"></div>'+html;document.getElementById('mask').classList.add('open')}
-function closeSheet(){document.getElementById('mask').classList.remove('open')}
+function closeSheet(){if(typeof voiceStop==='function')voiceStop();document.getElementById('mask').classList.remove('open')}
 let F={};
 function openAdd(cat,id,date){const p=P();const r=id?p.records.find(x=>x.id===id):null;
   F=r?{...r,mode:'rec'}:{id:null,cat:cat||'vac',title:'',date:date||today(),note:'',repeat:0,until:'',mode:'new',status:(date&&date>today())?'plan':'done'};formSheet()}
@@ -1182,11 +1219,32 @@ function saveWalk(){
   activeWalk=null;S=next;render();toast('Прогулка сохранена');
 }
 let summaryDate='', summariesOpen=false, syncBusy=false;
+const EXPENSE_OPEN_KEY='lapki-expenses-open-v1';
+let expensesOpen=(function(){try{const o=JSON.parse(localStorage.getItem(EXPENSE_OPEN_KEY)||'{}');return o&&typeof o==='object'&&!Array.isArray(o)?o:{}}catch(e){return{}}})();
+function expensesIsOpen(petId){return !!expensesOpen[petId]}
+function toggleExpenses(petId){
+  const open=!expensesOpen[petId];
+  if(open)expensesOpen[petId]=true;else delete expensesOpen[petId];
+  try{localStorage.setItem(EXPENSE_OPEN_KEY,JSON.stringify(expensesOpen))}catch(e){}
+  const card=document.getElementById('expenses-card-'+petId);if(!card)return;
+  const btn=card.querySelector('.collapse-btn'),body=card.querySelector('.collapse-body');
+  if(btn)btn.setAttribute('aria-expanded',String(open));
+  if(body)body.hidden=!open;
+}
 function renderExpenses(host,pet){
-  const card=addCard(host,'Расходы');
+  const open=expensesIsOpen(pet.id);
+  const card=node('section',undefined,'card expenses-card');card.id='expenses-card-'+pet.id;
   const rows=Array.isArray(pet.expenses)?pet.expenses:[];
   const total=rows.reduce((sum,r)=>sum+(Number(r.amount)||0),0);
-  card.append(node('p','Всего: '+new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(total)));
+  const h3=node('h3',undefined,'collapse-h');
+  const head=document.createElement('button');head.type='button';head.className='collapse-btn';
+  head.setAttribute('aria-expanded',String(open));head.setAttribute('aria-controls','expenses-body-'+pet.id);
+  head.onclick=()=>toggleExpenses(pet.id);
+  const title=node('span','Расходы на питомца','collapse-title');
+  const sum=node('span','Всего: '+new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(total),'collapse-total');
+  const chev=node('span','▾','collapse-chev');chev.setAttribute('aria-hidden','true');
+  head.append(title,sum,chev);h3.append(head);card.append(h3);
+  const body=node('div',undefined,'collapse-body');body.id='expenses-body-'+pet.id;body.hidden=!open;
   const form=document.createElement('form');
   const date=document.createElement('input');date.type='date';date.value=today();date.required=true;date.setAttribute('aria-label','Дата расхода');
   const amount=document.createElement('input');amount.type='number';amount.min='0.01';amount.step='0.01';amount.required=true;amount.placeholder='Сумма, ₽';amount.setAttribute('aria-label','Сумма в рублях');
@@ -1201,7 +1259,7 @@ function renderExpenses(host,pet){
     catch{pet.expenses=old;toast('Не удалось сохранить расход');return;}
     render();toast('Расход сохранён');
   };
-  card.append(form);
+  body.append(form);
   [...rows].reverse().forEach(r=>{
     const line=node('p',r.date+' · '+r.amount+' ₽ · '+r.note);
     const remove=button('Удалить','btn sec',()=>{
@@ -1209,14 +1267,195 @@ function renderExpenses(host,pet){
       const old=pet.expenses;pet.expenses=rows.filter(x=>x.id!==r.id);
       try{writeState(S);}catch{pet.expenses=old;toast('Не удалось сохранить');return;}
       render();
-    });line.append(remove);card.append(line);
+    });line.append(remove);body.append(line);
   });
+  card.append(body);host.append(card);
+}
+
+/* --- Тренировки --- */
+function trainStats(pet){
+  const list=Array.isArray(pet.trainings)?pet.trainings:[];
+  const from=addDays(today(),-6);
+  let all=0,done=0,weekCount=0,weekAll=0,weekDone=0;
+  list.forEach(t=>{
+    const tasks=Array.isArray(t.tasks)?t.tasks:[];
+    tasks.forEach(x=>{all++;if(x.done)done++;});
+    if(typeof t.date==='string'&&t.date>=from){
+      weekCount++;
+      tasks.forEach(x=>{weekAll++;if(x.done)weekDone++;});
+    }
+  });
+  return {total:list.length,all,done,pct:all?Math.round(done/all*100):0,weekCount,weekAll,weekDone,weekPct:weekAll?Math.round(weekDone/weekAll*100):0};
+}
+function trainSorted(pet){
+  return [...(Array.isArray(pet.trainings)?pet.trainings:[])].sort((a,b)=>{
+    const ka=(a.date||'')+' '+(a.time||'')+' '+(a.createdAt||'');
+    const kb=(b.date||'')+' '+(b.time||'')+' '+(b.createdAt||'');
+    return kb.localeCompare(ka);
+  });
+}
+function openTrainings(){tab='train';render();window.scrollTo(0,0)}
+function renderTrainingsEntry(host,pet){
+  const card=addCard(host,'🏋️ Тренировки');
+  const st=trainStats(pet);
+  card.append(node('p',st.total?`Тренировок: ${st.total} · отработано задач: ${st.done} из ${st.all} (${st.pct}%) за всё время`:'Дневник занятий: задачи, что дала собака и план на следующий раз.','note'));
+  card.append(button('Открыть дневник тренировок','btn sec',openTrainings));
+}
+function trainingRow(t){
+  const tasks=Array.isArray(t.tasks)?t.tasks:[];
+  const done=tasks.filter(x=>x.done).length;
+  const title=fmt(t.date||today())+(t.time?' · '+t.time:'');
+  const parts=[];
+  if(t.problems)parts.push('Проблемы: '+t.problems);
+  if(t.next)parts.push('План: '+t.next);
+  return `<button type="button" class="train-row" onclick="openTraining('${esc(t.id)}')" aria-label="Открыть тренировку ${esc(title)}${t.sport?' — '+esc(t.sport):''}">
+    <div class="train-top"><b>${esc(title)}</b><span class="train-sport">${esc(t.sport||'Тренировка')}</span></div>
+    <div class="train-meta">Отработано ${done} из ${tasks.length}${tasks.length?' ('+Math.round(done/tasks.length*100)+'%)':''}</div>
+    ${parts.length?`<div class="train-txt">${parts.map(esc).join(' · ')}</div>`:''}
+  </button>`;
+}
+function trainV(){
+  const p=P();const list=trainSorted(p);const st=trainStats(p);
+  return `<div class="card">
+    <div style="display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap">
+      <div><h2 style="font-size:22px;margin:0 0 4px">🏋️ Тренировки</h2><div class="note">${esc(p.name)}</div></div>
+      <button type="button" class="btn ghost small" onclick="tab='home';render();window.scrollTo(0,0)">← На главную</button>
+    </div>
+    <p class="note" style="margin:10px 0 4px">Что сделали, какие задачи ставили, что отработано, что дала собака и план на следующий раз. Подойдёт для любого вида спорта.</p>
+    <div class="train-summary">
+      <div><b>${st.total}</b> <span>${plural(st.total,'тренировка','тренировки','тренировок')} за всё время</span></div>
+      <div><b>${st.all?st.pct+'%':'—'}</b> <span>задач отработано за всё время (${st.done} из ${st.all})</span></div>
+      <div><b>${st.weekCount}</b> <span>${plural(st.weekCount,'тренировка','тренировки','тренировок')} за 7 дней</span></div>
+      <div><b>${st.weekAll?st.weekPct+'%':'—'}</b> <span>задач отработано за 7 дней (${st.weekDone} из ${st.weekAll})</span></div>
+    </div>
+    <button type="button" class="btn" style="margin-top:12px" onclick="openTraining()">＋ Новая тренировка</button>
+  </div>
+  ${list.length?list.map(trainingRow).join(''):'<div class="card"><div class="empty">Тренировок пока нет. Нажмите «＋ Новая тренировка» — запишите, что делали и что получилось.</div></div>'}`;
+}
+function srAvailable(){return typeof window.SpeechRecognition==='function'||typeof window.webkitSpeechRecognition==='function'}
+let TR=null, voiceRec=null;
+function trVoiceBtn(id,label){
+  if(!srAvailable())return '';
+  return `<button type="button" class="btn ghost small voice-btn" id="voice-btn-${id}" onclick="voiceFill('${id}')" aria-label="Голосом: ${esc(label)}">🎤 Голосом</button>`;
+}
+function voiceStop(){
+  if(voiceRec){const r=voiceRec;voiceRec=null;try{r.onend=null;r.onresult=null;r.onerror=null;r.stop()}catch(e){}}
+  document.querySelectorAll('.voice-btn.listening').forEach(b=>{b.classList.remove('listening');b.textContent='🎤 Голосом';b.removeAttribute('aria-pressed')});
+}
+function voiceFill(id){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SR){toast('Голосовой ввод не поддерживается — используйте микрофон клавиатуры');return;}
+  const el=document.getElementById(id);if(!el)return;
+  if(voiceRec){const same=voiceRec.__target===id;voiceStop();if(same)return;}
+  let r;try{r=new SR()}catch(e){toast('Голосовой ввод недоступен — используйте микрофон клавиатуры');return;}
+  r.lang='ru-RU';r.interimResults=false;r.continuous=false;r.maxAlternatives=1;r.__target=id;
+  const btn=document.getElementById('voice-btn-'+id);
+  if(btn){btn.textContent='🎙 Слушаю…';btn.classList.add('listening');btn.setAttribute('aria-pressed','true');}
+  r.onresult=e=>{
+    let text='';for(let i=e.resultIndex;i<e.results.length;i++)text+=e.results[i][0].transcript;
+    text=text.trim();
+    if(text){const cur=el.value;const sep=cur&&!/\s$/.test(cur)?' ':'';el.value=cur+sep+text;el.dispatchEvent(new Event('input',{bubbles:true}));}
+  };
+  r.onerror=e=>{
+    if(e.error==='not-allowed'||e.error==='service-not-allowed')toast('Нет доступа к микрофону — проверьте разрешение браузера');
+    else if(e.error!=='aborted'&&e.error!=='no-speech')toast('Не удалось распознать речь — попробуйте ещё раз');
+  };
+  r.onend=()=>{
+    if(voiceRec===r)voiceRec=null;
+    if(btn){btn.textContent='🎤 Голосом';btn.classList.remove('listening');btn.removeAttribute('aria-pressed');}
+  };
+  voiceRec=r;
+  try{r.start()}catch(e){voiceRec=null;if(btn){btn.textContent='🎤 Голосом';btn.classList.remove('listening');btn.removeAttribute('aria-pressed')}toast('Голосовой ввод недоступен — используйте микрофон клавиатуры');}
+}
+function trKeep(){
+  if(!TR)return;
+  const g=id=>document.getElementById(id);
+  if(g('tr-date'))TR.date=g('tr-date').value;
+  if(g('tr-time'))TR.time=g('tr-time').value;
+  if(g('tr-sport'))TR.sport=g('tr-sport').value;
+  if(g('tr-problems'))TR.problems=g('tr-problems').value;
+  if(g('tr-next'))TR.next=g('tr-next').value;
+  if(g('tr-new-task'))TR.newTask=g('tr-new-task').value;
+}
+function trainingFormSheet(){
+  const p=P(),d=TR;if(!d)return;
+  const editing=!!d.id;
+  const sports=['Аджилити','Послушание','Обидиенс','Фрисби','Хендлинг','Ноузворк','Другое'];
+  const tasks=Array.isArray(d.tasks)?d.tasks:[];
+  const sr=srAvailable();
+  sheet(`<h3>${editing?'Тренировка · '+esc(fmt(d.date||today())):'Новая тренировка'} · ${esc(p.name)}</h3>
+  <div class="two"><div><label for="tr-date">Дата</label><input type="date" id="tr-date" value="${esc(d.date||today())}"></div>
+  <div><label for="tr-time">Время</label><input type="time" id="tr-time" value="${esc(d.time||'')}"></div></div>
+  <label for="tr-sport">Вид спорта</label>
+  <input id="tr-sport" list="tr-sport-list" value="${esc(d.sport||'')}" placeholder="Например: аджилити" autocomplete="off">
+  <datalist id="tr-sport-list">${sports.map(s=>`<option value="${s}"></option>`).join('')}</datalist>
+  <div class="chips">${sports.map(s=>`<button type="button" onclick="trSetSport('${s}')">${s}</button>`).join('')}</div>
+  ${trVoiceBtn('tr-sport','вид спорта')}
+  <label for="tr-new-task">Задачи тренировки</label>
+  <div class="tr-add"><input id="tr-new-task" value="${esc(d.newTask||'')}" placeholder="Что планировали отработать" onkeydown="if(event.key==='Enter'){event.preventDefault();trAddTask()}"><button type="button" class="btn sec" onclick="trAddTask()">＋ Задача</button></div>
+  ${trVoiceBtn('tr-new-task','новая задача')}
+  <div id="tr-tasks" aria-live="polite">${tasks.length?tasks.map(t=>`<div class="tr-task"><label class="tr-check"><input type="checkbox" ${t.done?'checked':''} onchange="trToggleTask('${esc(t.id)}')" aria-label="Отработано: ${esc(t.text)}"><span class="${t.done?'tr-done':''}">${esc(t.text)}</span></label><button type="button" class="tr-del" onclick="trDelTask('${esc(t.id)}')" aria-label="Удалить задачу «${esc(t.text)}»">✕</button></div>`).join(''):'<p class="note">Задач пока нет — добавьте хотя бы одну.</p>'}</div>
+  <label for="tr-problems">Что дала собака / проблемы</label>
+  ${sr?'':'<p class="note" style="margin:-6px 0 6px">Голосовой ввод недоступен в этом браузере — используйте микрофон клавиатуры.</p>'}
+  <textarea id="tr-problems" placeholder="Например: змейку прошла, отвлекалась на людей">${esc(d.problems||'')}</textarea>
+  ${trVoiceBtn('tr-problems','что дала собака, проблемы')}
+  <label for="tr-next">План на следующий раз</label>
+  <textarea id="tr-next" placeholder="Что повторить и что нового попробовать">${esc(d.next||'')}</textarea>
+  ${trVoiceBtn('tr-next','план на следующий раз')}
+  <div class="actions">${editing?`<button type="button" class="btn ghost" onclick="delTraining()">Удалить</button>`:''}<button type="button" class="btn" onclick="saveTraining()">Сохранить</button></div>`);
+}
+function openTraining(id){
+  const p=P();const list=Array.isArray(p.trainings)?p.trainings:[];
+  const t=id?list.find(x=>x.id===id):null;
+  if(t){
+    TR={...JSON.parse(JSON.stringify(t)),tasks:(Array.isArray(t.tasks)?t.tasks:[]).map(x=>({id:x.id||uid(),text:String(x.text||''),done:!!x.done})),newTask:''};
+  }else{
+    const now=new Date();
+    TR={id:null,date:today(),time:pad(now.getHours())+':'+pad(now.getMinutes()),sport:'',tasks:[],problems:'',next:'',createdAt:null,newTask:''};
+  }
+  trainingFormSheet();
+}
+function trSetSport(s){if(!TR)return;trKeep();TR.sport=s==='Другое'?'':s;trainingFormSheet();}
+function trAddTask(){
+  if(!TR)return;trKeep();
+  const text=(TR.newTask||'').trim();if(!text){toast('Напишите задачу');return;}
+  TR.tasks=Array.isArray(TR.tasks)?TR.tasks:[];TR.tasks.push({id:uid(),text,done:false});TR.newTask='';trainingFormSheet();
+}
+function trToggleTask(id){
+  if(!TR)return;trKeep();
+  const t=(TR.tasks||[]).find(x=>x.id===id);if(!t)return;
+  t.done=!t.done;trainingFormSheet();
+}
+function trDelTask(id){
+  if(!TR)return;trKeep();
+  TR.tasks=(TR.tasks||[]).filter(x=>x.id!==id);trainingFormSheet();
+}
+function saveTraining(){
+  const p=P();if(!TR)return;trKeep();
+  if(!TR.date){toast('Укажите дату');return;}
+  const tasks=(Array.isArray(TR.tasks)?TR.tasks:[]).map(t=>({id:t.id||uid(),text:String(t.text||'').trim(),done:!!t.done})).filter(t=>t.text);
+  const pending=(TR.newTask||'').trim();if(pending)tasks.push({id:uid(),text:pending,done:false});
+  const item={id:TR.id||uid(),date:TR.date,time:TR.time||'',sport:(TR.sport||'').trim()||'Другое',tasks,problems:(TR.problems||'').trim(),next:(TR.next||'').trim(),createdAt:TR.createdAt||new Date().toISOString()};
+  const had=Array.isArray(p.trainings);const old=had?JSON.parse(JSON.stringify(p.trainings)):[];
+  const arr=had?p.trainings:[];const i=arr.findIndex(x=>x.id===item.id);
+  p.trainings=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(!save()){if(had)p.trainings=old;else delete p.trainings;return;}
+  TR=null;closeSheet();render();toast(i>=0?'Тренировка обновлена':'Тренировка сохранена');
+}
+function delTraining(){
+  if(!TR||!TR.id)return;
+  if(!confirm('Удалить эту тренировку?'))return;
+  const p=P();const had=Array.isArray(p.trainings);const old=had?JSON.parse(JSON.stringify(p.trainings)):[];
+  p.trainings=(Array.isArray(p.trainings)?p.trainings:[]).filter(x=>x.id!==TR.id);
+  if(!save()){if(had)p.trainings=old;else delete p.trainings;return;}
+  TR=null;closeSheet();render();toast('Тренировка удалена');
 }
 function renderUnifiedExtras(){
   if(activeWalk && !S.pets.some(p=>p.id===activeWalk.petId)){activeWalk=null;}
   const host=document.getElementById('unified-extras');
   if(!host || !P()) return;
   const pet=P();
+  renderTrainingsEntry(host,pet);
   renderExpenses(host,pet);
   if(pet.species==='dog' && (!activeWalk || activeWalk.petId===pet.id)) renderWalk(host);
   else if(activeWalk && activeWalk.petId!==pet.id && S.pets.some(p=>p.id===activeWalk.petId)){
@@ -1482,7 +1721,7 @@ function shareOpenJoinPrompt(code){
 }
 async function shareCreate(){
   const p=P();if(!p)return;
-  if(!confirm('Включить общий доступ? Карточка питомца, записи, вес, прогулки и расходы будут храниться на сервере Лапок (lapkidoc.ru), чтобы другие участники могли их видеть и менять. До 3 участников и 3 устройств.'))return;
+  if(!confirm('Включить общий доступ? Карточка питомца, записи, вес, прогулки, расходы и тренировки будут храниться на сервере Лапок (lapkidoc.ru), чтобы другие участники могли их видеть и менять. До 3 участников и 3 устройств.'))return;
   if(window.__shareBusy)return;window.__shareBusy=true;
   try{
     const r=await shareApi('/families',{method:'POST',body:{petId:p.id,state:p,deviceId:shareDeviceId(),label:shareDeviceLabel()}});
