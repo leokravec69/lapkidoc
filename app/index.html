@@ -434,6 +434,14 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .dna-pick input{width:20px;height:20px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--accent);-webkit-appearance:checkbox;appearance:auto}
 .dna-pick b{font-weight:700}
 .health-heat{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
+.pedigree-files{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
+.pedigree-file{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:#fff;min-width:0;display:flex;flex-direction:column}
+.pedigree-file>a{display:block;background:#f4f1ee}
+.pedigree-file img{width:100%;height:140px;object-fit:contain;display:block}
+.pedigree-file .ped-meta{padding:7px 8px;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);min-width:0}
+.pedigree-file .ped-name{overflow-wrap:anywhere;color:var(--ink);font-weight:600}
+.pedigree-file .btn{padding:6px 8px;width:100%;font-size:12px;border-radius:9px}
+@media(max-width:340px){.pedigree-files{grid-template-columns:minmax(0,1fr)}}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
 <link rel="stylesheet" href="/assets/consent.css?v=20261221">
@@ -559,7 +567,7 @@ function save(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const P=()=>S.pets.find(p=>p.id===S.current)||S.pets[0];
-function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],dnaTests:[],diagnoses:[],heats:[]},o)}
+function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],dnaTests:[],diagnoses:[],heats:[],pedigree:{number:'',date:'',club:'',note:'',files:[]}},o)}
 /* ============ ДАТЫ ============ */
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -926,6 +934,145 @@ function saveHeat(){if(!isFemaleDog(P()))return;const p=P();heatKeep();if(!HF.st
   HF=null;closeSheet();render();toast(i>=0?'Течка обновлена':'Течка сохранена')}
 function delHeat(){if(!isFemaleDog(P())||!HF||!HF.id)return;if(!confirm('Удалить эту запись о течке?'))return;const p=P();const had=Array.isArray(p.heats),prev=had?JSON.parse(JSON.stringify(p.heats)):[];p.heats=(had?p.heats:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.heats=prev;else delete p.heats;return}HF=null;closeSheet();render();toast('Запись о течке удалена')}
 
+/* ============ РОДОСЛОВНАЯ ============ */
+let PED=null;
+function defaultPedigree(){return {number:'',date:'',club:'',note:'',files:[]}}
+function pedigreeOf(p){
+  const src=p&&p.pedigree&&typeof p.pedigree==='object'&&!Array.isArray(p.pedigree)?p.pedigree:{};
+  const out=defaultPedigree();
+  for(const k of ['number','date','club','note'])if(typeof src[k]==='string')out[k]=src[k];
+  if(out.date&&!/^\d{4}-\d{2}-\d{2}$/.test(out.date))out.date='';
+  if(Array.isArray(src.files))out.files=src.files.filter(f=>f&&typeof f==='object'&&!Array.isArray(f)&&typeof f.data==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(f.data)).map(f=>({data:f.data,name:typeof f.name==='string'?f.name:''}));
+  return out;
+}
+function pedigreeHasData(d){return !!(d&&(d.files.length||d.number||d.date||d.club||d.note))}
+function pedigreeCard(p){const d=pedigreeOf(p),n=d.files.length,meta=[];if(d.number)meta.push('№ '+d.number);if(d.date)meta.push(fmt(d.date));if(d.club)meta.push(d.club);
+  return `<div class="card" id="pedigree-card"><h3>📜 Родословная</h3>
+    <p class="note" style="margin:-4px 0 10px">${n?`Фото и сканы: ${n}`:(pedigreeHasData(d)?'Фото и сканы: 0':'Пока пусто')}${meta.length?' · '+esc(meta.join(' · ')):''}${d.note?'<br>'+esc(d.note):''}</p>
+    <div class="actions" style="margin-top:0;flex-wrap:wrap"><button class="btn small sec" onclick="openPedigree()">${pedigreeHasData(d)?'Открыть':'＋ Добавить'}</button><button class="btn ghost small" onclick="openPedigreeShare()">📄 Поделиться родословной</button></div>
+    <p class="note" style="margin-top:8px">Поля необязательные. Фото и сканы хранятся в дневнике питомца и доступны офлайн.</p></div>`}
+function openPedigree(){PED=pedigreeOf(P());pedigreeSheet()}
+function pedigreeKeep(){const g=id=>document.getElementById(id);if(!g('ped-number'))return;PED.number=g('ped-number').value.trim();PED.date=g('ped-date').value;PED.club=g('ped-club').value.trim();PED.note=g('ped-note').value.trim()}
+function pedigreeSheet(){const d=PED||defaultPedigree(),files=d.files||[];
+  sheet(`<h3>📜 Родословная</h3>
+    <p class="note">Заполняйте только то, что знаете: все поля ниже необязательные. Фото и сканы можно добавить позже.</p>
+    <label>Номер документа</label><input id="ped-number" value="${esc(d.number||'')}" placeholder="Если указан">
+    <div class="two"><div><label>Дата документа</label><input type="date" id="ped-date" value="${d.date||''}" max="${today()}"></div><div><label>Клуб или федерация</label><input id="ped-club" value="${esc(d.club||'')}" placeholder="РКФ, FCI…"></div></div>
+    <label>Заметка</label><textarea id="ped-note" placeholder="Короткая заметка о документе">${esc(d.note||'')}</textarea>
+    <label>Фото и сканы${files.length?' · '+files.length:''}</label>
+    ${files.length?`<div class="pedigree-files">${files.map((f,i)=>`<div class="pedigree-file"><a href="${f.data}" target="_blank" rel="noopener" aria-label="Открыть ${esc(f.name||'фото родословной')}"><img src="${f.data}" alt=""></a><div class="ped-meta"><span class="ped-name">${esc(f.name||'Фото '+(i+1))}</span><a class="health-open" href="${f.data}" target="_blank" rel="noopener" download="${esc(f.name||'rodoslovnaya')}">Открыть</a><button type="button" class="btn ghost small" onclick="pedigreeRemoveFile(${i})">Убрать</button></div></div>`).join('')}</div>`:''}
+    <button class="btn ghost" style="margin-top:${files.length?'10px':'4px'}" onclick="pedigreePickFile()">📎 ${files.length?'Добавить ещё':'Добавить фото или скан'}</button>
+    <p class="note">Можно несколько файлов: лицевая сторона и оборот. Фото сжимается автоматически; общий размер дневника с вложениями — до 2,5 МБ.</p>
+    <div class="actions">${pedigreeHasData(d)?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delPedigree()">Удалить</button>`:''}<button class="btn" onclick="savePedigree()">Сохранить</button></div>`);
+}
+function pedigreeRemoveFile(i){pedigreeKeep();if(!PED)return;if(!confirm('Убрать это фото из родословной?'))return;if(!Number.isInteger(i)||!PED.files[i])return;PED.files.splice(i,1);pedigreeSheet()}
+function pedigreePickFile(){pedigreeKeep();if(!PED)return;
+  const old=document.getElementById('pedFileIn');if(old)old.remove();
+  const inp=document.createElement('input');inp.type='file';inp.id='pedFileIn';inp.accept='image/*';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async e=>{const picked=Array.from(e.target.files||[]);inp.remove();if(!picked.length||!PED)return;
+    const files=(PED.files||[]).slice();
+    for(const f of picked){
+      if(f.size>12*1024*1024){toast('Фото «'+f.name+'» больше 12 МБ — пропущено');continue}
+      if(f.type&&!f.type.startsWith('image/')){toast('«'+f.name+'»: можно добавить только фото или скан изображением');continue}
+      try{const data=await imageToData(f,1400,.7);files.push({data,name:f.name||'rodoslovnaya.jpg'})}
+      catch(err){toast('Не удалось добавить «'+f.name+'»')}
+    }
+    if(!PED)return;PED.files=files;
+    if(document.getElementById('mask').classList.contains('open')&&document.getElementById('ped-number'))pedigreeSheet();
+  };
+  inp.click()}
+function savePedigree(){const p=P();if(!PED)return;pedigreeKeep();if(PED.date&&PED.date>today()){toast('Дата документа не может быть в будущем');return}
+  const files=(PED.files||[]).filter(f=>f&&typeof f.data==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(f.data)).map(f=>({data:f.data,name:f.name||'Фото родословной'}));
+  const item={number:PED.number||'',date:PED.date||'',club:PED.club||'',note:PED.note||'',files};
+  const had=!!p.pedigree,prev=had?JSON.parse(JSON.stringify(p.pedigree)):null;p.pedigree=item;
+  if(files.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.pedigree=prev;else delete p.pedigree;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старое фото или выберите фото меньше.');return}
+  if(!save()){if(had)p.pedigree=prev;else delete p.pedigree;return}
+  PED=null;closeSheet();render();toast('Родословная сохранена')}
+function delPedigree(){if(!PED||!confirm('Удалить родословную и все её фото? Документ останется только в ранее скачанных копиях.'))return;const p=P(),had=!!p.pedigree,prev=had?JSON.parse(JSON.stringify(p.pedigree)):null;p.pedigree=defaultPedigree();if(!save()){if(had)p.pedigree=prev;else delete p.pedigree;return}PED=null;closeSheet();render();toast('Родословная удалена')}
+function pedigreeSelectAll(on){document.querySelectorAll('[id^="ped-sel-"]').forEach(el=>{el.checked=!!on})}
+function openPedigreeShare(){
+  const p=P(),d=pedigreeOf(p);
+  if(!d.files.length){toast('Сначала добавьте фото или скан родословной');return}
+  sheet(`<h3>Поделиться родословной</h3>
+    <p class="note">Выберите фото и сканы для PDF. В документ попадут данные питомца, номер/дата/клуб (если заполнены) и выбранные изображения. Данные владельца не добавляются; PDF отправляется через системное «Поделиться» или скачивается.</p>
+    <div>${d.files.map((f,i)=>`<label class="dna-pick"><input type="checkbox" id="ped-sel-${i}" checked><span><b>${esc(f.name||'Фото '+(i+1))}</b></span></label>`).join('')}</div>
+    <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="pedigreeSelectAll(true)">Выбрать все</button><button class="btn ghost small" onclick="pedigreeSelectAll(false)">Снять выбор</button></div>
+    <div class="actions"><button class="btn ghost" onclick="closeSheet()">Отмена</button><button class="btn" onclick="sharePedigreePdf()">📄 Поделиться PDF</button></div>`);
+}
+async function sharePedigreePdf(){
+  if(window.__pedigreePdfBusy)return;
+  const p=P(),d=pedigreeOf(p);
+  const selected=d.files.filter((f,i)=>{const el=document.getElementById('ped-sel-'+i);return el&&el.checked});
+  if(!selected.length){toast('Выберите хотя бы одно фото или скан');return}
+  window.__pedigreePdfBusy=true;
+  try{
+    closeSheet();toast('Готовим PDF…');
+    const blob=await makePedigreePdf(p,selected);
+    const safe=(p.name||'питомец').replace(/[\\/:*?"<>|]+/g,' ').trim()||'питомец';
+    await shareFile(safe+'-родословная.pdf',blob,'application/pdf');
+  }catch(e){toast('Не получилось сформировать PDF')}
+  finally{window.__pedigreePdfBusy=false}
+}
+const PED_PDF_W=1240,PED_PDF_H=1754;
+async function makePedigreePdf(pet,files){
+  if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+  const theme=/^#[0-9a-f]{6}$/i.test(pet.theme||'')?pet.theme:THEMES[0][1];
+  const W=PED_PDF_W,H=PED_PDF_H,M=80,ink='#2b211a',muted='#7d6f64',paper='#fbf7f2';
+  const font=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const pages=[];
+  const pd=pedigreeOf(pet);
+  const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+  ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+  ctx.fillStyle=theme;ctx.fillRect(0,0,W,210);
+  dnaPaw(ctx,M,54,88,'#fff');
+  ctx.fillStyle='#fff';ctx.font=font(800,70);ctx.fillText('Лапки',M+112,120);
+  ctx.font=font(600,25);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Дневник питомца',M+114,158);
+  ctx.font=font(700,26);ctx.fillStyle='rgba(255,255,255,.9)';ctx.textAlign='right';ctx.fillText('Родословная',W-M,120);ctx.textAlign='left';
+  const fx=M,fy=260,fw=300,fh=350;ctx.fillStyle='#fff';dnaRoundRect(ctx,fx,fy,fw,fh,28);ctx.fill();ctx.strokeStyle='rgba(43,33,26,.12)';ctx.lineWidth=2;ctx.stroke();
+  if(pet.photo){try{const im=await pdfLoadImage(pet.photo);const pad=18,k=Math.min((fw-pad*2)/im.width,(fh-pad*2)/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh)}catch(e){}}
+  else{ctx.save();ctx.globalAlpha=.15;dnaPaw(ctx,fx+fw/2-55,fy+fh/2-60,110,theme);ctx.restore()}
+  const tx=420;let ty=330;
+  ctx.fillStyle=ink;let ns=50;ctx.font=font(800,ns);while(ctx.measureText(pet.name||'Питомец').width>W-M-tx&&ns>28){ns-=2;ctx.font=font(800,ns)}ctx.fillText(pet.name||'Питомец',tx,ty);
+  const rows=[['Порода',pet.breed||'—'],['Пол',pet.sex||'—'],['Дата рождения',pet.birth?pdfDateText(pet.birth)+(age(pet.birth)?' · '+age(pet.birth):''):'—']];
+  let ry=ty+78;
+  rows.forEach(([lab,val])=>{ctx.fillStyle=muted;ctx.font=font(600,21);ctx.fillText(lab,tx,ry);ctx.fillStyle=ink;let vs=30;ctx.font=font(600,vs);while(ctx.measureText(val).width>W-M-tx&&vs>19){vs-=2;ctx.font=font(600,vs)}ctx.fillText(val,tx,ry+36);ry+=90});
+  ctx.fillStyle=ink;ctx.font=font(800,36);ctx.fillText('Документ о происхождении',M,710);
+  ctx.strokeStyle=theme;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M,732);ctx.lineTo(M+100,732);ctx.stroke();
+  let y=790;
+  const meta=[];if(pd.number)meta.push(['Номер документа',pd.number]);if(pd.date)meta.push(['Дата документа',pdfDateText(pd.date)]);if(pd.club)meta.push(['Клуб или федерация',pd.club]);meta.push(['Фото и сканы',String(files.length)]);
+  for(const [lab,val] of meta){
+    ctx.fillStyle=muted;ctx.font=font(600,21);ctx.fillText(lab,M,y);
+    ctx.fillStyle=ink;let vs=31;ctx.font=font(600,vs);while(ctx.measureText(String(val)).width>W-M*2&&vs>19){vs-=2;ctx.font=font(600,vs)}ctx.fillText(dnaFitText(ctx,String(val),W-M*2,600,vs,18),M,y+38);y+=88;
+  }
+  if(pd.note){
+    ctx.fillStyle=muted;ctx.font=font(600,21);ctx.fillText('Заметка',M,y);
+    let lines=dnaWrapLines(ctx,pd.note,W-M*2);if(lines.length>8){lines=lines.slice(0,8);lines[7]+='…'}
+    ctx.fillStyle=ink;ctx.font=font(500,24);lines.forEach(line=>{y+=32;ctx.fillText(dnaFitText(ctx,line,W-M*2,500,24,16),M,y)});
+  }
+  pages.push({canvas:c,ctx});
+  for(let i=0;i<files.length;i++){
+    const f=files[i];let im=null;try{im=await pdfLoadImage(f.data)}catch(e){}
+    const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pctx=pc.getContext('2d');
+    pctx.fillStyle=paper;pctx.fillRect(0,0,W,H);
+    pctx.fillStyle=theme;pctx.fillRect(0,0,W,120);dnaPaw(pctx,M,32,52,'#fff');
+    pctx.fillStyle='#fff';pctx.font=font(800,38);pctx.fillText('Лапки',M+70,70);
+    pctx.font=font(600,22);pctx.fillStyle='rgba(255,255,255,.86)';pctx.fillText('Родословная · '+(pet.name||'питомец'),M+70,100);
+    const caption=f.name||'Фото '+(i+1);
+    pctx.fillStyle=muted;pctx.font=font(500,20);pctx.fillText(dnaFitText(pctx,caption,W-M*2,500,20,14),M,148);
+    const top=170,bot=H-110;
+    if(im){
+      const maxW=W-M*2,maxH=bot-top,k=Math.min(maxW/im.width,maxH/im.height);
+      const dw=im.width*k,dh=im.height*k,dx=M+(maxW-dw)/2,dy=top+(maxH-dh)/2;
+      pctx.fillStyle='#fff';pctx.fillRect(dx-2,dy-2,dw+4,dh+4);pctx.drawImage(im,dx,dy,dw,dh);
+    }else{pctx.fillStyle=muted;pctx.font=font(500,24);pctx.fillText('Изображение не открылось',M,top+60)}
+    pages.push({canvas:pc,ctx:pctx});
+  }
+  pages.forEach((pg,i)=>{const g=pg.ctx;g.strokeStyle='rgba(43,33,26,.14)';g.lineWidth=2;g.beginPath();g.moveTo(M,H-110);g.lineTo(W-M,H-110);g.stroke();g.fillStyle=muted;g.font=font(500,20);g.textAlign='left';g.fillText('Лапки · дневник питомца · lapkidoc.ru',M,H-70);g.textAlign='right';g.fillText((i+1)+' / '+pages.length,W-M,H-70);g.textAlign='left'});
+  const images=[];
+  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.88));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
+  return pdfJpegPages(images);
+}
+
 /* ============ ВЫСТАВКИ И НАГРАДЫ ============ */
 const SHOW_ST=[['yes','Участвуем'],['want','Хотим попробовать'],['no','Не участвуем']];
 const SHOW_INT={dog:[['shows','🏆 Выставки'],['train','🎓 Дрессировка'],['sport','🥏 Спорт: аджилити, фрисби'],['photo','📸 Фотосессии'],['travel','✈️ Путешествия'],['friendly','☕ Дог-френдли места'],['breed','🐾 Разведение']],
@@ -1218,6 +1365,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   ${shareCard(p)}
   <div class="card"><h3>🏋️ Тренировки</h3><p class="note" style="margin:0 0 10px">Дневник занятий: задачи, что получилось, план на следующий раз. Несколько тренировок в день и любой вид спорта.</p><button class="btn sec" onclick="openTrainings()">Открыть дневник тренировок</button></div>
   ${healthLinkCard(p)}
+  ${pedigreeCard(p)}
   <div class="card">${kv('Вид',SPECIES[p.species].n)}${kv('Порода',p.breed)}${kv('Пол',p.sex)}${kv('Дата рождения',p.birth?(fmt(p.birth)+(parse(p.birth).getFullYear()===new Date().getFullYear()?' '+new Date().getFullYear():'')):'')}${kv('Возраст',age(p.birth))}
     ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
@@ -1411,6 +1559,15 @@ function validateBackup(o){
         delete out.photo;delete out.photoIdx;
         return out;
       }):[];
+    }
+    {
+      const src=(p.pedigree&&typeof p.pedigree==='object'&&!Array.isArray(p.pedigree))?p.pedigree:{};
+      const out={number:typeof src.number==='string'?src.number:'',date:typeof src.date==='string'&&healthDate(src.date)?src.date:'',club:typeof src.club==='string'?src.club:'',note:typeof src.note==='string'?src.note:'',files:[]};
+      if(Array.isArray(src.files))for(const f of src.files){
+        if(!f||typeof f!=='object'||Array.isArray(f)||typeof f.data!=='string'||!imageUriRe.test(f.data))continue;
+        out.files.push({data:f.data,name:typeof f.name==='string'?f.name:'Фото родословной'});
+      }
+      p.pedigree=out;
     }
     if(!p.walks || typeof p.walks!=='object' || Array.isArray(p.walks))p.walks={};
     const legacyThemes={'#006b5d':'#124733','#6b3e26':'#6b3e26','#d9577a':'#a62d53','#2f9e86':'#176b57','#7b61c9':'#6244a3','#3a7fc1':'#235d94','#454a55':'#454a55','#d4901a':'#805500'};
