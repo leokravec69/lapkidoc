@@ -1,7 +1,7 @@
 'use strict';
-const CACHE='lapki-release-v18';
+const CACHE='lapki-release-v19';
 const root=new URL('./',self.registration.scope);
-const files=new Set(['','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png','help.html','qr.png','diploma-template.jpg']);
+const files=new Set(['','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png','help.html','qr.png','diploma-template.jpg','marck-script-cyr.woff2','marck-script-lat.woff2']);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
   const cache=await caches.open(CACHE);
   await cache.addAll([...files].map(name=>new Request(new URL(name,root),{credentials:'same-origin',cache:'reload'})));
