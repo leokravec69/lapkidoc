@@ -426,6 +426,10 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .health-att-ic{width:54px;height:54px;border-radius:10px;background:#f4f1ee;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .health-att .s{overflow-wrap:anywhere}
 .health-open{font-size:13px;font-weight:650;color:var(--accent);text-decoration:none}
+.dna-pick{display:flex;align-items:flex-start;gap:10px;margin:0;padding:10px 0;border-bottom:1px solid var(--line);font-size:15px;line-height:1.35;color:var(--ink);font-weight:500}
+.dna-pick:last-child{border-bottom:0}
+.dna-pick input{width:20px;height:20px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--accent);-webkit-appearance:checkbox;appearance:auto}
+.dna-pick b{font-weight:700}
 .health-heat{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
@@ -552,7 +556,7 @@ function save(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const P=()=>S.pets.find(p=>p.id===S.current)||S.pets[0];
-function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],diagnoses:[],heats:[]},o)}
+function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],dnaTests:[],diagnoses:[],heats:[]},o)}
 /* ============ ДАТЫ ============ */
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -758,21 +762,26 @@ const HEALTH_STATE_LIMIT=2500000;
 function healthSorted(list,key){return [...(Array.isArray(list)?list:[])].sort((a,b)=>String(b[key]||'').localeCompare(String(a[key]||'')))}
 function heatDays(h){const end=h.end||today();return h.start&&end>=h.start?diff(h.start,end)+1:1}
 function heatDayText(n){return n+' '+plural(n,'день','дня','дней')}
-function healthCounts(p){return {analyses:Array.isArray(p.analyses)?p.analyses.length:0,diagnoses:Array.isArray(p.diagnoses)?p.diagnoses.length:0}}
+function healthCounts(p){return {analyses:Array.isArray(p.analyses)?p.analyses.length:0,dnaTests:Array.isArray(p.dnaTests)?p.dnaTests.length:0,diagnoses:Array.isArray(p.diagnoses)?p.diagnoses.length:0}}
 function heatShort(p){if(!isFemaleDog(p))return '';const heats=healthSorted(p.heats,'start');if(!heats.length)return 'пока не отмечена';const ongoing=heats.find(h=>!h.end);if(ongoing)return 'идёт с '+fmt(ongoing.start)+' · '+heatDayText(heatDays(ongoing));return 'последняя — '+fmt(heats[0].start)}
 function healthHomeCard(p){const c=healthCounts(p),female=isFemaleDog(p);
-  return `<div class="card"><h3>🩺 Здоровье · Контроль</h3><p class="note" style="margin:-4px 0 10px">Анализы: ${c.analyses} · Диагнозы: ${c.diagnoses}${female?'<br>🌸 Течка: '+esc(heatShort(p)):''}</p>
-    <div class="cats">${female?`<button onclick="openHealth('heats')">🌸 Течка</button>`:''}<button onclick="openHealth('analyses')">🧪 Анализы</button><button onclick="openHealth('diagnoses')">📋 Диагнозы</button></div></div>`}
+  return `<div class="card"><h3>🩺 Здоровье · Контроль</h3><p class="note" style="margin:-4px 0 10px">Анализы: ${c.analyses} · ДНК-тесты: ${c.dnaTests} · Диагнозы: ${c.diagnoses}${female?'<br>🌸 Течка: '+esc(heatShort(p)):''}</p>
+    <div class="cats">${female?`<button onclick="openHealth('heats')">🌸 Течка</button>`:''}<button onclick="openHealth('analyses')">🧪 Анализы</button><button onclick="openHealth('dna')">🧬 ДНК-тесты</button><button onclick="openHealth('diagnoses')">📋 Диагнозы</button></div></div>`}
 function healthLinkCard(p){const c=healthCounts(p);
-  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div class="grow"><b>🩺 Здоровье · Контроль</b><div class="note" style="margin-top:2px">Анализы: ${c.analyses} · Диагнозы: ${c.diagnoses}${isFemaleDog(p)?'<br>🌸 Течка: '+esc(heatShort(p)):''}</div></div><button class="btn small sec" onclick="openHealth()">Открыть</button></div></div>`}
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div class="grow"><b>🩺 Здоровье · Контроль</b><div class="note" style="margin-top:2px">Анализы: ${c.analyses} · ДНК-тесты: ${c.dnaTests} · Диагнозы: ${c.diagnoses}${isFemaleDog(p)?'<br>🌸 Течка: '+esc(heatShort(p)):''}</div></div><button class="btn small sec" onclick="openHealth()">Открыть</button></div></div>`}
 function openHealth(t){if(t)healthTab=t;if(healthTab==='heats'&&!isFemaleDog(P()))healthTab='analyses';tab='health';render();window.scrollTo(0,0)}
 function healthV(){const p=P();if(healthTab==='heats'&&!isFemaleDog(p))healthTab='analyses';
-  const analyses=healthSorted(p.analyses,'date'),diagnoses=healthSorted(p.diagnoses,'date'),heats=healthSorted(p.heats,'start');
-  const tabs=[['analyses','🧪 Анализы',analyses.length],['diagnoses','📋 Диагнозы',diagnoses.length]];if(isFemaleDog(p))tabs.push(['heats','🌸 Течка',heats.length]);
+  const analyses=healthSorted(p.analyses,'date'),dna=healthSorted(p.dnaTests,'date'),diagnoses=healthSorted(p.diagnoses,'date'),heats=healthSorted(p.heats,'start');
+  const tabs=[['analyses','🧪 Анализы',analyses.length],['dna','🧬 ДНК-тесты',dna.length],['diagnoses','📋 Диагнозы',diagnoses.length]];if(isFemaleDog(p))tabs.push(['heats','🌸 Течка',heats.length]);
   let body='';
   if(healthTab==='analyses'){
     body=`<div class="health-sec"><h3>🧪 Анализы</h3><button class="btn small sec" onclick="openAnalysis()">＋ Добавить</button></div>
       ${analyses.length?analyses.map(a=>analysisRow(a)).join(''):'<div class="empty">Анализов пока нет. Добавьте дату, название и результат — можно прикрепить фото или PDF.</div>'}`;
+  }else if(healthTab==='dna'){
+    body=`<div class="health-sec"><h3>🧬 ДНК-тесты</h3><button class="btn small sec" onclick="openDnaTest()">＋ Добавить</button></div>
+      <p class="note" style="margin:-2px 0 8px">Отдельный список ДНК-тестов: название, дата, лаборатория, результат, сертификат и заметка. Фото и PDF можно прикреплять.</p>
+      <div class="actions" style="margin-top:0;flex-wrap:wrap"><button class="btn ghost small" onclick="openBreedDnaHint()">🧬 Подсказка по породе</button><button class="btn ghost small" onclick="openDnaShare()">📄 Поделиться ДНК-тестами</button></div>
+      <div style="margin-top:10px">${dna.length?dna.map(d=>dnaRow(d)).join(''):'<div class="empty">ДНК-тестов пока нет. Добавьте название, дату, лабораторию и результат — можно прикрепить фото или PDF.</div>'}</div>`;
   }else if(healthTab==='diagnoses'){
     body=`<div class="health-sec"><h3>📋 Диагнозы</h3><button class="btn small sec" onclick="openDiagnosis()">＋ Добавить</button></div>
       ${diagnoses.length?diagnoses.map(d=>diagnosisRow(d)).join(''):'<div class="empty">Диагнозов пока нет. Запишите дату, врача, диагноз и назначение.</div>'}`;
@@ -787,6 +796,7 @@ function analysisRow(a){const n=healthFiles(a).length;return `<div class="row ta
 function diagnosisRow(d){return `<div class="row tap" role="button" tabindex="0" onclick="openDiagnosis('${esc(d.id)}')"><div class="ic" style="background:#fff0e6">📋</div><div class="grow"><div class="t">${esc(d.title||'Диагноз')}</div><div class="s">${fmt(d.date)}${d.doctor?' · '+esc(d.doctor):''}</div>${d.treatment?`<div class="s" style="white-space:pre-wrap">Назначение: ${esc(d.treatment)}</div>`:''}</div><span class="chev">›</span></div>`}
 function heatRow(h){const end=h.end;
   return `<div class="row tap" role="button" tabindex="0" onclick="openHeat('${esc(h.id)}')"><div class="ic" style="background:#fdeaf1">🌸</div><div class="grow"><div class="t">${end?'Течка':'Течка идёт'}</div><div class="s">${fmt(h.start)} — ${end?fmt(end):'продолжается'} · ${heatDayText(heatDays(h))}</div>${h.note?`<div class="s">${esc(h.note)}</div>`:''}</div><span class="chev">›</span></div>`}
+function dnaRow(d){const n=healthFiles(d).length;return `<div class="row tap" role="button" tabindex="0" onclick="openDnaTest('${esc(d.id)}')"><div class="ic" style="background:#eef0ff">🧬</div><div class="grow"><div class="t">${esc(d.title||'ДНК-тест')}</div><div class="s">${fmt(d.date)}${d.lab?' · '+esc(d.lab):''}${d.certificate?' · № '+esc(d.certificate):''}${n?' · 📎'+(n>1?' '+n:''):''}</div>${d.result?`<div class="s" style="white-space:pre-wrap">${esc(d.result)}</div>`:''}</div><span class="chev">›</span></div>`}
 function healthStateBytes(state){try{return new Blob([JSON.stringify(state)]).size}catch(e){return JSON.stringify(state).length*2}}
 function healthFiles(item){if(Array.isArray(item&&item.files))return item.files.filter(f=>f&&typeof f.data==='string'&&f.data);if(item&&typeof item.file==='string'&&item.file)return [{data:item.file,name:item.fileName||'Файл'}];return []}
 function imageToData(file,maxSide,quality){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{try{const m=maxSide,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',quality))}catch(err){URL.revokeObjectURL(url);rej(err)}};img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('photo'))};img.src=url})}
@@ -835,6 +845,51 @@ function saveAnalysis(){const p=P();analysisKeep();if(!HF.title){toast('Напи
   if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}
   HF=null;closeSheet();render();toast(i>=0?'Анализ обновлён':'Анализ сохранён')}
 function delAnalysis(){if(!HF||!HF.id)return;if(!confirm('Удалить этот анализ?'))return;const p=P();const had=Array.isArray(p.analyses),prev=had?JSON.parse(JSON.stringify(p.analyses)):[];p.analyses=(had?p.analyses:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}HF=null;closeSheet();render();toast('Анализ удалён')}
+let DF=null;
+function openDnaTest(id){const p=P();const t=id?(Array.isArray(p.dnaTests)?p.dnaTests:[]).find(x=>x.id===id):null;DF=t?{...t,files:healthFiles(t).map(f=>({...f}))}:{id:'',date:today(),title:'',lab:'',result:'',certificate:'',note:'',files:[]};dnaSheet()}
+function dnaKeep(){const g=id=>document.getElementById(id);if(!g('dt-date'))return;DF.date=g('dt-date').value;DF.title=g('dt-title').value.trim();DF.lab=g('dt-lab').value.trim();DF.result=g('dt-result').value.trim();DF.certificate=g('dt-cert').value.trim();DF.note=g('dt-note').value.trim()}
+function dnaSheet(){const f=DF;const files=healthFiles(f);
+  sheet(`<h3>🧬 ${f.id?'ДНК-тест':'Новый ДНК-тест'}</h3>
+    <label>Название теста</label><input id="dt-title" value="${esc(f.title||'')}" placeholder="Например: EIC, DM, PRA">
+    <div class="two"><div><label>Дата</label><input type="date" id="dt-date" value="${f.date||''}" max="${today()}"></div><div><label>Лаборатория</label><input id="dt-lab" value="${esc(f.lab||'')}" placeholder="Название лаборатории"></div></div>
+    <label>Результат или заключение</label><textarea id="dt-result" placeholder="Например: не выявлено / носитель…">${esc(f.result||'')}</textarea>
+    <label>Номер сертификата</label><input id="dt-cert" value="${esc(f.certificate||'')}" placeholder="Если есть">
+    <label>Заметка</label><textarea id="dt-note" placeholder="Комментарий, дата повторного теста…">${esc(f.note||'')}</textarea>
+    <label>Фото или PDF${files.length?' · '+files.length:''}</label>
+    ${files.length?`<div class="health-files">${files.map((file,i)=>{const img=file.data.startsWith('data:image/');return `<div class="health-att">${img?`<a href="${file.data}" target="_blank" rel="noopener" aria-label="Открыть ${esc(file.name||'фото')}"><img src="${file.data}" alt=""></a>`:'<div class="health-att-ic" aria-hidden="true">📄</div>'}<div class="grow"><div class="s" style="margin:0">${esc(file.name||'Файл')}</div><a class="health-open" href="${file.data}" target="_blank" rel="noopener" download="${esc(file.name||'dna')}">Открыть</a></div><button class="btn ghost small" onclick="dnaRemoveFile(${i})">Убрать</button></div>`}).join('')}</div>`:''}
+    <button class="btn ghost" style="margin-top:${files.length?'8px':'4px'}" onclick="dnaPickFile()">📎 ${files.length?'Добавить ещё':'Прикрепить фото или PDF'}</button><p class="note">Можно несколько файлов. Фото сжимается автоматически, PDF — до 1 МБ.</p>
+    <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delDnaTest()">Удалить</button>`:''}<button class="btn" onclick="saveDnaTest()">Сохранить</button></div>`)}
+function dnaRemoveFile(i){dnaKeep();if(!DF)return;const files=healthFiles(DF).slice();if(Number.isInteger(i))files.splice(i,1);else files.length=0;DF.files=files;dnaSheet()}
+function dnaPickFile(){dnaKeep();if(!DF)return;
+  const old=document.getElementById('dnaFileIn');if(old)old.remove();
+  const inp=document.createElement('input');inp.type='file';inp.id='dnaFileIn';inp.accept='image/*,application/pdf';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async e=>{const picked=Array.from(e.target.files||[]);inp.remove();if(!picked.length||!DF)return;
+    const files=healthFiles(DF).map(f=>({...f}));
+    for(const f of picked){
+      if(f.size>2*1024*1024){toast('Файл «'+f.name+'» больше 2 МБ — пропущен');continue}
+      try{
+        if(f.type.startsWith('image/')){const data=await imageToData(f,1200,.72);files.push({data,name:f.name||'dna.jpg'})}
+        else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+          if(f.size>1024*1024){toast('PDF «'+f.name+'» больше 1 МБ — пропущен');continue}
+          const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result));rd.onerror=()=>rej(Error('read'));rd.readAsDataURL(f)});
+          if(!data.startsWith('data:application/pdf')){toast('Не удалось прочитать PDF «'+f.name+'»');continue}
+          files.push({data,name:f.name||'dna.pdf'});
+        }else{toast('«'+f.name+'»: можно прикрепить только фото или PDF');continue}
+      }catch(err){toast('Не удалось прикрепить «'+f.name+'»')}
+    }
+    if(!DF)return;DF.files=files;
+    if(document.getElementById('mask').classList.contains('open')&&document.getElementById('dt-date'))dnaSheet();
+  };
+  inp.click()}
+function saveDnaTest(){const p=P();dnaKeep();if(!DF.title){toast('Напишите название теста');return}if(!DF.date){toast('Укажите дату');return}if(DF.date>today()){toast('Дата не может быть в будущем');return}
+  const files=healthFiles(DF).map(f=>({data:f.data,name:f.name||'Файл'}));
+  const item={id:DF.id||uid(),date:DF.date,title:DF.title,lab:DF.lab,result:DF.result,certificate:DF.certificate,note:DF.note,files};
+  const had=Array.isArray(p.dnaTests),prev=had?JSON.parse(JSON.stringify(p.dnaTests)):[];const arr=had?p.dnaTests:[];const i=arr.findIndex(x=>x.id===item.id);
+  p.dnaTests=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(files.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.dnaTests=prev;else delete p.dnaTests;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старый файл или выберите файл меньше.');return}
+  if(!save()){if(had)p.dnaTests=prev;else delete p.dnaTests;return}
+  DF=null;closeSheet();render();toast(i>=0?'ДНК-тест обновлён':'ДНК-тест сохранён')}
+function delDnaTest(){if(!DF||!DF.id)return;if(!confirm('Удалить этот ДНК-тест?'))return;const p=P();const had=Array.isArray(p.dnaTests),prev=had?JSON.parse(JSON.stringify(p.dnaTests)):[];p.dnaTests=(had?p.dnaTests:[]).filter(x=>x.id!==DF.id);if(!save()){if(had)p.dnaTests=prev;else delete p.dnaTests;return}DF=null;closeSheet();render();toast('ДНК-тест удалён')}
 function openDiagnosis(id){const p=P();const d=id?(Array.isArray(p.diagnoses)?p.diagnoses:[]).find(x=>x.id===id):null;HF=d?{...d}:{id:'',date:today(),title:'',doctor:'',treatment:'',note:''};diagnosisSheet()}
 function diagnosisKeep(){const g=id=>document.getElementById(id);if(!g('hd-date'))return;HF.date=g('hd-date').value;HF.title=g('hd-title').value.trim();HF.doctor=g('hd-doctor').value.trim();HF.treatment=g('hd-treatment').value.trim();HF.note=g('hd-note').value.trim()}
 function diagnosisSheet(){const f=HF;
@@ -926,6 +981,127 @@ function saveAward(){awKeep();if(!AWD.title){toast('Укажите класс');
   if(!save()){s.awards=prev;return}closeSheet();shRender();toast('Награда сохранена 🏆')}
 function delAward(){if(!confirm('Удалить эту награду?'))return;const s=shData();const prev=s.awards;s.awards=s.awards.filter(x=>x.id!==AWD.id);if(!save()){s.awards=prev;return}closeSheet();shRender()}
 
+/* --- ДНК-тесты: PDF, справочник пород --- */
+const BREED_DNA_HINTS=[{"name":"LABRADOR RETRIEVER","ru":"лабрадор-ретривер","aliases":["лабрадор","лабрадор ретривер","лабрадор-ретривер","labrador retriever"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=LR","tests":[{"name":"EIC (Exercise Induced Collapse)","optional":false},{"name":"D Locus (Dilute) DNA Test","optional":false},{"name":"Centronuclear Myopathy","optional":true},{"name":"prcd-PRA DNA Test","optional":true}]},{"name":"GOLDEN RETRIEVER","ru":"золотистый ретривер","aliases":["золотистый ретривер","голден ретривер","голден-ретривер","golden retriever"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=GR","tests":[]},{"name":"GERMAN SHEPHERD DOG","ru":"немецкая овчарка","aliases":["немецкая овчарка","german shepherd"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=GS","tests":[{"name":"Degenerative Myelopathy","optional":true}]},{"name":"FRENCH BULLDOG","ru":"французский бульдог","aliases":["французский бульдог","french bulldog"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=FBU","tests":[{"name":"Juvenile Hereditary Cataracts (HSF4-1)","optional":true},{"name":"Cystinuria Type III","optional":true}]},{"name":"YORKSHIRE TERRIER","ru":"йоркширский терьер","aliases":["йоркширский терьер","йорк","yorkshire terrier"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=YT","tests":[]},{"name":"CHIHUAHUA","ru":"чихуахуа","aliases":["чихуахуа","chihuahua"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=CH","tests":[]},{"name":"PUG","ru":"мопс","aliases":["мопс","pug"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PG","tests":[{"name":"Pug Dog Encephalitis","optional":false},{"name":"Pyruvate Kinase Deficiency (PKD)","optional":true}]},{"name":"BEAGLE","ru":"бигль","aliases":["бигль","beagle"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BE","tests":[{"name":"MLS","optional":false},{"name":"Lafora Epilepsy","optional":true},{"name":"FACTOR VII Deficiency","optional":true},{"name":"Neonatal Cerebellar Cortical Degeneration","optional":true}]},{"name":"BORDER COLLIE","ru":"бордер-колли","aliases":["бордер колли","бордер-колли","border collie"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BCO","tests":[{"name":"Collie Eye Anomaly","optional":true}]},{"name":"AUSTRALIAN SHEPHERD","ru":"австралийская овчарка","aliases":["австралийская овчарка","аусси","australian shepherd"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=AS","tests":[{"name":"Collie Eye Anomaly","optional":true},{"name":"Multiple Drug Sensitivity","optional":true}]},{"name":"SIBERIAN HUSKY","ru":"сибирский хаски","aliases":["сибирский хаски","хаски","siberian husky"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=SH","tests":[{"name":"Siberian Husky Polyneuropathy (SHPN1)","optional":false},{"name":"Siberian Husky Shaking Puppy Syndrome (SPS1)","optional":false}]},{"name":"ALASKAN MALAMUTE","ru":"аляскинский маламут","aliases":["аляскинский маламут","маламут","alaskan malamute"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=AM","tests":[{"name":"POLYNEUROPATHY","optional":false}]},{"name":"DOBERMAN PINSCHER","ru":"доберман","aliases":["доберман","доберман-пинчер","doberman"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=DP","tests":[{"name":"von Willebrand's Disease","optional":false}]},{"name":"ROTTWEILER","ru":"ротвейлер","aliases":["ротвейлер","rottweiler"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=RO","tests":[{"name":"Juvenile Laryngeal Paralysis & Polyneuropathy (JLPP)","optional":true}]},{"name":"DACHSHUND","ru":"такса","aliases":["такса","dachshund"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=DH","tests":[]},{"name":"POODLE/TOY","ru":"той-пудель","aliases":["той пудель","той-пудель","минипудель","poodle toy"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PO/TOY","tests":[{"name":"Progressive Retinal Atrophy (PRA)","optional":false}]},{"name":"POODLE/STANDARD","ru":"стандартный пудель","aliases":["стандартный пудель","большой пудель","poodle standard"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PO/STD","tests":[]},{"name":"WHIPPET","ru":"уиппет","aliases":["уиппет","whippet"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=WP","tests":[]},{"name":"BOXER","ru":"боксер","aliases":["боксер","боксёр","boxer"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BX","tests":[{"name":"Degenerative Myelopathy","optional":false},{"name":"ARRHYTHMOGENIC RIGHT VENTRICULAR CARDIOMYOPATHY (ARVC) DNA Test","optional":false}]},{"name":"CAVALIER KING CHARLES SPANIEL","ru":"кавалер-кинг-чарльз-спаниель","aliases":["кавалер кинг чарльз спаниель","кавалер-кинг-чарльз-спаниель","кавалер","cavalier king charles spaniel"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=KCS","tests":[]}];
+function normBreedName(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[^a-zа-я0-9]+/g,' ').trim()}
+function findBreedDnaHint(q){const n=normBreedName(q);if(!n)return null;return BREED_DNA_HINTS.find(b=>b.aliases.some(a=>normBreedName(a)===n))||null}
+let BH_QUERY='';
+function openBreedDnaHint(){BH_QUERY=P().breed||'';breedDnaHintSheet()}
+function breedDnaHintSheet(){
+  const p=P();
+  sheet(`<h3>🧬 Подсказка по породе</h3>
+    <p class="note">Справочник OFA CHIC (программа здоровья собак): какие ДНК-тесты указаны для породы. Это рекомендация, не диагноз; список не заменяет консультацию ветеринара и породного клуба.</p>
+    <label>Порода</label><input id="bh-breed" list="bh-breed-list" value="${esc(BH_QUERY)}" placeholder="Например: лабрадор-ретривер">
+    <datalist id="bh-breed-list">${[...new Set(BREED_DNA_HINTS.map(b=>b.ru))].map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="actions"><button class="btn" onclick="breedDnaHintLookup()">Показать подсказку</button><button class="btn ghost" onclick="closeSheet()">Закрыть</button></div>
+    <div id="bh-result" style="margin-top:12px"></div>`);
+  if(BH_QUERY)setTimeout(()=>{if(document.getElementById('bh-result'))breedDnaHintLookup()},0);
+}
+function breedDnaHintLookup(){
+  const inp=document.getElementById('bh-breed'),box=document.getElementById('bh-result');if(!inp||!box)return;
+  BH_QUERY=inp.value.trim();const p=P();
+  if(!BH_QUERY){box.innerHTML='<p class="note">Введите породу.</p>';return}
+  if(p.species==='cat'){
+    box.innerHTML=`<div class="tk"><div class="tk-h">Кошки</div><p class="note" style="margin:0">В OFA CHIC нет породных требований для кошек. Мы не подставляем случайные списки: уточните ДНК-тесты у ветеринара или в породном клубе.</p><a class="btn ghost small" style="margin-top:8px;display:inline-block;text-decoration:none" href="https://ofa.org/chic-programs/" target="_blank" rel="noopener">OFA CHIC (программа для собак) ↗</a></div>`;return;
+  }
+  const disclaimer='<p class="note" style="margin-top:8px">Рекомендация, не диагноз. Список OFA CHIC не является полным; перед анализами обсудите с ветеринаром.</p>';
+  const hit=findBreedDnaHint(BH_QUERY);
+  if(!hit){
+    box.innerHTML=`<div class="tk"><div class="tk-h">В справочнике нет этой породы</div><p class="note" style="margin:0">Офлайн-справочник содержит 20 популярных пород. Мы не придумываем список для остальных: откройте базу OFA CHIC и уточните у породного клуба/ветеринара.</p><a class="btn ghost small" style="margin-top:8px;display:inline-block;text-decoration:none" href="https://ofa.org/chic-programs/browse-by-breed/" target="_blank" rel="noopener">Открыть OFA CHIC по породам ↗</a></div>`;return;
+  }
+  if(!hit.tests||!hit.tests.length){
+    box.innerHTML=`<div class="tk"><div class="tk-h">${esc(hit.ru)}</div><p class="note" style="margin:0">В списке OFA CHIC для этой породы ДНК-тесты не указаны. Это не значит, что они не нужны — уточните у породного клуба и ветеринара.</p><a class="btn ghost small" style="margin-top:8px;display:inline-block;text-decoration:none" href="${esc(hit.url)}" target="_blank" rel="noopener">Источник: OFA CHIC, ${esc(hit.name)} ↗</a>${disclaimer}</div>`;return;
+  }
+  box.innerHTML=`<div class="tk"><div class="tk-h">${esc(hit.ru)} <span class="s" style="font-weight:500">· ${esc(hit.name)}</span></div>
+    ${hit.tests.map(t=>`<div class="kv"><span>${esc(t.name)}</span><b style="text-align:right">${t.optional?'дополнительно':'в списке CHIC'}</b></div>`).join('')}
+    <a class="btn ghost small" style="margin-top:8px;display:inline-block;text-decoration:none" href="${esc(hit.url)}" target="_blank" rel="noopener">Источник: OFA CHIC, страница породы ↗</a>${disclaimer}</div>`;
+}
+const DNA_PDF_W=1240,DNA_PDF_H=1754;
+function dnaRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function dnaPaw(ctx,x,y,s,color){ctx.save();ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+s*.5,y+s*.64,s*.30,s*.25,0,0,Math.PI*2);ctx.fill();[[.17,.43,.11,.15,-.32],[.38,.25,.12,.16,-.08],[.62,.25,.12,.16,.08],[.83,.43,.11,.15,.32]].forEach(([cx,cy,rx,ry,rot])=>{ctx.beginPath();ctx.ellipse(x+s*cx,y+s*cy,s*rx,s*ry,rot,0,Math.PI*2);ctx.fill()});ctx.restore()}
+function dnaWrapLines(ctx,text,maxWidth){const out=[];for(const para of String(text||'').split(/\n/)){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=maxWidth||!line)line=test;else{out.push(line);line=word}}if(line)out.push(line)}return out.length?out:['']}
+function dnaFitText(ctx,text,maxWidth,weight,start,min){let s=start;ctx.font=`${weight} ${s}px Manrope, system-ui, sans-serif`;while(ctx.measureText(text).width>maxWidth&&s>min){s-=1;ctx.font=`${weight} ${s}px Manrope, system-ui, sans-serif`}if(ctx.measureText(text).width<=maxWidth)return text;let t=text;while(t.length>1&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);return t.trimEnd()+'…'}
+async function makeDnaPdf(pet,tests){
+  if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+  const theme=/^#[0-9a-f]{6}$/i.test(pet.theme||'')?pet.theme:THEMES[0][1];
+  const W=DNA_PDF_W,H=DNA_PDF_H,M=80,bottom=H-110,ink='#2b211a',muted='#7d6f64',paper='#fbf7f2';
+  const font=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const pages=[];
+  const newPage=async first=>{
+    const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+    if(!first){
+      ctx.fillStyle=theme;ctx.fillRect(0,0,W,120);dnaPaw(ctx,M,32,52,'#fff');
+      ctx.fillStyle='#fff';ctx.font=font(800,38);ctx.fillText('Лапки',M+70,70);
+      ctx.font=font(600,22);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('ДНК-тесты · '+(pet.name||'питомец'),M+70,100);
+      return {canvas:c,ctx,listY:180};
+    }
+    ctx.fillStyle=theme;ctx.fillRect(0,0,W,210);dnaPaw(ctx,M,54,88,'#fff');
+    ctx.fillStyle='#fff';ctx.font=font(800,70);ctx.fillText('Лапки',M+112,120);
+    ctx.font=font(600,25);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Дневник питомца',M+114,158);
+    ctx.font=font(700,26);ctx.fillStyle='rgba(255,255,255,.9)';ctx.textAlign='right';ctx.fillText('ДНК-тесты',W-M,120);ctx.textAlign='left';
+    const fx=M,fy=260,fw=300,fh=350;ctx.fillStyle='#fff';dnaRoundRect(ctx,fx,fy,fw,fh,28);ctx.fill();ctx.strokeStyle='rgba(43,33,26,.12)';ctx.lineWidth=2;ctx.stroke();
+    if(pet.photo){try{const im=await pdfLoadImage(pet.photo);const pad=18,k=Math.min((fw-pad*2)/im.width,(fh-pad*2)/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh)}catch(e){}}
+    else{ctx.save();ctx.globalAlpha=.15;dnaPaw(ctx,fx+fw/2-55,fy+fh/2-60,110,theme);ctx.restore()}
+    const tx=420;let ty=330;
+    ctx.fillStyle=ink;let ns=50;ctx.font=font(800,ns);while(ctx.measureText(pet.name||'Питомец').width>W-M-tx&&ns>28){ns-=2;ctx.font=font(800,ns)}ctx.fillText(pet.name||'Питомец',tx,ty);
+    const rows=[['Порода',pet.breed||'—'],['Пол',pet.sex||'—'],['Дата рождения',pet.birth?pdfDateText(pet.birth)+(age(pet.birth)?' · '+age(pet.birth):''):'—']];
+    let ry=ty+78;
+    rows.forEach(([lab,val])=>{ctx.fillStyle=muted;ctx.font=font(600,21);ctx.fillText(lab,tx,ry);ctx.fillStyle=ink;let vs=30;ctx.font=font(600,vs);while(ctx.measureText(val).width>W-M-tx&&vs>19){vs-=2;ctx.font=font(600,vs)}ctx.fillText(val,tx,ry+36);ry+=90});
+    ctx.fillStyle=ink;ctx.font=font(800,36);ctx.fillText('Результаты ДНК-тестов',M,710);
+    ctx.strokeStyle=theme;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M,732);ctx.lineTo(M+100,732);ctx.stroke();
+    return {canvas:c,ctx,listY:780};
+  };
+  let page=await newPage(true);let y=page.listY;
+  for(const t of tests){
+    const ctx=page.ctx;
+    const title=String(t.title||'ДНК-тест'),date=pdfDateText(t.date||'');
+    const labCert=[t.lab?'Лаборатория: '+t.lab:'',t.certificate?'Сертификат: '+t.certificate:''].filter(Boolean).join(' · ');
+    ctx.font=font(500,22);let resultLines=t.result?dnaWrapLines(ctx,String(t.result),W-M*2-24):[];
+    if(resultLines.length>5){resultLines=resultLines.slice(0,5);resultLines[4]+='…'}
+    let noteLines=t.note?dnaWrapLines(ctx,String(t.note),W-M*2-24):[];
+    if(noteLines.length>2){noteLines=noteLines.slice(0,2);noteLines[1]+='…'}
+    const blockH=42+(labCert?30:0)+resultLines.length*30+noteLines.length*28+24;
+    if(y+blockH>bottom&&y>page.listY){pages.push(page);page=await newPage(false);y=page.listY}
+    const c2=page.ctx;let ts=28;c2.font=font(700,ts);
+    while(c2.measureText(title).width>W-M*2-(date?150:0)&&ts>18){ts-=1;c2.font=font(700,ts)}
+    c2.fillStyle=ink;c2.fillText(title,M,y+28);
+    if(date){c2.textAlign='right';c2.fillStyle=muted;c2.font=font(600,21);c2.fillText(date,W-M,y+28);c2.textAlign='left'}
+    let yy=y+28;
+    if(labCert){yy+=30;c2.fillStyle=muted;c2.font=font(500,21);c2.fillText(dnaFitText(c2,labCert,W-M*2,500,21,15),M,yy)}
+    c2.fillStyle='#54473e';resultLines.forEach(line=>{yy+=30;c2.font=font(500,22);c2.fillText(dnaFitText(c2,line,W-M*2,500,22,15),M,yy)});
+    if(noteLines.length){c2.fillStyle=muted;noteLines.forEach(line=>{yy+=28;c2.font=font(500,20);c2.fillText(dnaFitText(c2,line,W-M*2,500,20,14),M,yy)})}
+    y+=blockH;
+    c2.strokeStyle='rgba(43,33,26,.12)';c2.lineWidth=1.5;c2.beginPath();c2.moveTo(M,y-8);c2.lineTo(W-M,y-8);c2.stroke();
+  }
+  pages.push(page);
+  pages.forEach((pg,i)=>{const ctx=pg.ctx;ctx.strokeStyle='rgba(43,33,26,.14)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,H-110);ctx.lineTo(W-M,H-110);ctx.stroke();ctx.fillStyle=muted;ctx.font=font(500,20);ctx.textAlign='left';ctx.fillText('Лапки · дневник питомца · lapkidoc.ru',M,H-70);ctx.textAlign='right';ctx.fillText((i+1)+' / '+pages.length,W-M,H-70);ctx.textAlign='left'});
+  const images=[];
+  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.9));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
+  return pdfJpegPages(images);
+}
+function openDnaShare(){
+  const p=P();const tests=healthSorted(p.dnaTests,'date');
+  if(!tests.length){toast('Сначала добавьте ДНК-тест');return}
+  sheet(`<h3>Поделиться ДНК-тестами</h3>
+    <p class="note">Выберите тесты, которые включить в PDF. В документ попадут данные питомца и выбранные результаты; фото и PDF-вложения не прикладываются.</p>
+    <div style="margin-top:6px">${tests.map(t=>`<label class="dna-pick"><input type="checkbox" id="dna-sel-${esc(t.id)}" checked><span><b>${esc(t.title||'ДНК-тест')}</b><br><span class="s">${fmt(t.date)}${t.lab?' · '+esc(t.lab):''}${t.certificate?' · № '+esc(t.certificate):''}</span></span></label>`).join('')}</div>
+    <div class="actions"><button class="btn ghost" onclick="closeSheet()">Отмена</button><button class="btn" onclick="shareDnaPdf()">Поделиться PDF</button></div>`);
+}
+async function shareDnaPdf(){
+  if(window.__dnaPdfBusy)return;
+  const p=P();const tests=healthSorted(p.dnaTests,'date');
+  const selected=tests.filter(t=>{const el=document.getElementById('dna-sel-'+t.id);return el&&el.checked});
+  if(!selected.length){toast('Выберите хотя бы один тест');return}
+  window.__dnaPdfBusy=true;
+  try{
+    closeSheet();toast('Готовим PDF…');
+    const blob=await makeDnaPdf(p,selected);
+    const safe=(p.name||'питомец').replace(/[\\/:*?"<>|]+/g,' ').trim()||'питомец';
+    await shareFile(safe+'-днк-тесты.pdf',blob,'application/pdf');
+  }catch(e){toast('Не получилось сформировать PDF')}
+  finally{window.__dnaPdfBusy=false}
+}
 /* --- PDF «Достижения» --- */
 const PDF_W=1240,PDF_H=1754;
 function pdfLoadImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
@@ -1167,7 +1343,7 @@ function validateBackup(o){
         if(typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date))throw Error('date');
       }
     }
-    for(const key of ['analyses','diagnoses','heats']){
+    for(const key of ['analyses','dnaTests','diagnoses','heats']){
       if(p[key]===undefined)p[key]=[];
       if(!Array.isArray(p[key]))throw Error('health');
     }
@@ -1184,6 +1360,17 @@ function validateBackup(o){
         if(row.file && !(Array.isArray(row.files)&&row.files.length))row.files=[{data:row.file,name:(typeof row.fileName==='string'&&row.fileName)||'Файл'}];
         delete row.file;delete row.fileName;
       }
+      if(row.files!==undefined){
+        if(!Array.isArray(row.files))throw Error('health');
+        for(const f of row.files){
+          if(!f||typeof f!=='object'||Array.isArray(f)||typeof f.data!=='string'||!dataUriRe.test(f.data))throw Error('health');
+          if(f.name!==undefined&&typeof f.name!=='string')throw Error('health');
+        }
+      }
+    }
+    for(const row of p.dnaTests){
+      if(!row||!healthId(row.id)||!healthDate(row.date))throw Error('health');
+      healthText(row,['title','lab','result','certificate','note']);
       if(row.files!==undefined){
         if(!Array.isArray(row.files))throw Error('health');
         for(const f of row.files){
