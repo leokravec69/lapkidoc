@@ -404,6 +404,11 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .tr-del{flex:none;background:#f2ebe5;color:var(--ink);border-radius:10px;width:34px;height:34px;font-size:15px}
 .voice-btn{display:inline-flex;align-items:center;gap:6px;margin-top:6px;width:auto;padding:8px 12px;font-size:13px;border-radius:11px}
 .voice-btn.listening{background:#fde0e2;color:var(--red)}
+.health-head{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.health-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+.health-sec h3{margin:0}
+.health-file{max-width:100%;max-height:240px;border-radius:14px;display:block;margin:8px 0;background:#fff}
+.health-heat{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
 <link rel="stylesheet" href="/assets/consent.css?v=20261221">
@@ -451,7 +456,9 @@ const TEMPLATES={
   common:{med:[['Витамины',1],['Таблетка',1]],vet:[['Осмотр',0],['Чистка зубов',0],['Анализы',0]],
        groom:[['Стрижка',42],['Когти',21],['Купание',14],['Чистка ушей',7]],note:[['Смена зубов',0],['Течка',0],['Самочувствие',0]]}
 };
-const tpl=(sp,c)=>(TEMPLATES[sp]||TEMPLATES.dog)[c]||TEMPLATES.common[c]||[];
+function isFemaleDog(p){return !!p&&p.species==='dog'&&['Девочка','Сука'].includes(p.sex)}
+function tpl(sp,c,pet){const list=(TEMPLATES[sp]||TEMPLATES.dog)[c]||TEMPLATES.common[c]||[];
+  return pet&&c==='note'&&!isFemaleDog(pet)?list.filter(t=>t[0]!=='Течка'):list}
 const THEMES=[['Лапки','#124733'],['Шоколад','#6b3e26'],['Розовый','#a62d53'],['Мята','#176b57'],['Лаванда','#6244a3'],['Небо','#235d94'],['Графит','#454a55'],['Солнце','#805500']];
 const SPECIES={dog:{n:'Собака',i:'🐶'},cat:{n:'Кошка',i:'🐱'}};
 const SEX_OPTIONS={dog:['Девочка','Мальчик','Сука','Кобель'],cat:['Девочка','Мальчик','Кошка','Кот']};
@@ -527,7 +534,7 @@ function save(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const P=()=>S.pets.find(p=>p.id===S.current)||S.pets[0];
-function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{}},o)}
+function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],diagnoses:[],heats:[]},o)}
 /* ============ ДАТЫ ============ */
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -593,7 +600,7 @@ function render(){
   applyTheme();updateIcon();
   document.getElementById('pets').innerHTML=S.pets.map(p=>`<button class="pet ${p.id===P().id?'on':''}" onclick="switchPet('${p.id}')"><span class="mini">${petIcon(p)}</span>${esc(p.name)}${shareBadgeMini(p)}</button>`).join('')+`<button class="addpet" aria-label="Добавить питомца" onclick="openPetForm()">＋</button>`;
   document.querySelectorAll('nav button[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  document.getElementById('view').innerHTML={home:homeV,cal:calV,log:logV,pet:petV,news:newsV,train:trainV,costs:costsV}[tab]();
+  document.getElementById('view').innerHTML={home:homeV,cal:calV,log:logV,pet:petV,news:newsV,train:trainV,costs:costsV,health:healthV}[tab]();
   if(tab==='home')renderUnifiedExtras();
   if(tab==='costs'){const host=document.getElementById('expenses-screen');if(host)renderExpenses(host,P(),{standalone:true});}
 }
@@ -634,7 +641,7 @@ function homeV(){
   return `${installBanner()}<div class="card hero"><div class="avatar">${petIcon(p)}</div>
     <div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">${esc([SPECIES[p.species].n,p.breed,p.sex].filter(Boolean).join(' · '))}</div>
     <div class="stats">${p.birth?`<span class="pill">🎈 ${age(p.birth)}</span>`:''}<button class="pill" type="button" onclick="voice(2)">Звук питомца</button><button class="pill" type="button" onclick="openShare()">🤝 Поделиться</button></div></div></div>
-  ${dueCard(up)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
+  ${dueCard(up)}${healthHomeCard(p)}${astroBanner()}<div class="wgrid">${wNext(p,up)}${wProtect(p)}${wWalks(p)}${wWeight(p)}${wBday(p)}${wTip(p)}</div>${demoMeasurements(p)}<div id="unified-extras"></div>
   <div class="card"><h3>Ближайшие 30 дней</h3>${soon.length?soon.map(upRow).join(''):`<div class="empty">Ничего не запланировано 🎉<br>Отметьте сделанную прививку или таблетку с повтором — следующая дата посчитается сама.</div>`}</div>`;
 }
 function ring(pct,col,inner){const r=42,c=2*Math.PI*r;pct=Math.max(0,Math.min(1,pct));
@@ -709,7 +716,7 @@ function eventsMap(from,to){const p=P();const map={};const add=(d,e)=>{if(d<from
 /* --- Журнал --- */
 function logV(){
   const p=P();const recs=[...p.records].filter(r=>logFilter==='all'||r.cat===logFilter).sort((a,b)=>b.date.localeCompare(a.date));const ws=[...p.weights].sort((a,b)=>a.date.localeCompare(b.date));
-  return `<div class="filter"><button class="${logFilter==='all'?'on':''}" onclick="logFilter='all';render()">Все</button>${Object.keys(CATS).map(k=>`<button class="${logFilter===k?'on':''}" onclick="logFilter='${k}';render()">${CATS[k].i} ${CATS[k].n}</button>`).join('')}</div>
+  return `${healthLinkCard(p)}<div class="filter"><button class="${logFilter==='all'?'on':''}" onclick="logFilter='all';render()">Все</button>${Object.keys(CATS).map(k=>`<button class="${logFilter===k?'on':''}" onclick="logFilter='${k}';render()">${CATS[k].i} ${CATS[k].n}</button>`).join('')}</div>
   ${logFilter==='all'?`<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚖️ Вес</h3><button class="btn small sec" onclick="openWeight()">＋ Вес</button></div>
     ${ws.length>1?chart(ws):''}${weightRows(ws,6)}</div>`:''}
   <div class="card"><h3>История</h3>${recs.map(recRow).join('')||'<div class="empty">Пока пусто</div>'}</div>`;
@@ -726,6 +733,116 @@ function chart(ws){const W=320,H=150,pd=24,b=P().birth;const xs=ws.map(w=>b?diff
   return `<svg class="chart" viewBox="0 0 ${W} ${H}"><polyline fill="none" stroke="var(--accent)" stroke-width="3" stroke-linejoin="round" points="${pts.map(q=>q.join(',')).join(' ')}"/>${pts.map((q,i)=>`<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="#fff" stroke="var(--accent)" stroke-width="2"/><text x="${q[0]}" y="${q[1]-9}" font-size="10" text-anchor="middle" fill="#958073">${String(ys[i]).replace('.',',')}</text>`).join('')}${[...show].map(i=>`<text x="${pts[i][0]}" y="${H-6}" font-size="9" text-anchor="${i===0?'start':i===ws.length-1?'end':'middle'}" fill="#b0a5ac">${lab(i)}</text>`).join('')}</svg>`}
 function weightCard(){const ws=[...P().weights].sort((a,b)=>a.date.localeCompare(b.date));
   return `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center"><h3>⚖️ Вес по возрасту</h3><button class="btn small sec" onclick="openWeight()">＋ Вес</button></div>${ws.length>1?chart(ws):ws.length?'<p class="note">График появится после второго взвешивания.</p>':''}${weightRows(ws)}${ws.length?'<p class="note" style="margin-top:6px">Возраст на день взвешивания. Нажмите на строку, чтобы удалить.</p>':''}</div>`}
+
+/* ============ ЗДОРОВЬЕ · КОНТРОЛЬ ============ */
+let healthTab='analyses',HF=null;
+const HEALTH_STATE_LIMIT=2500000;
+function healthSorted(list,key){return [...(Array.isArray(list)?list:[])].sort((a,b)=>String(b[key]||'').localeCompare(String(a[key]||'')))}
+function heatDays(h){const end=h.end||today();return h.start&&end>=h.start?diff(h.start,end)+1:1}
+function heatDayText(n){return n+' '+plural(n,'день','дня','дней')}
+function healthCounts(p){return {analyses:Array.isArray(p.analyses)?p.analyses.length:0,diagnoses:Array.isArray(p.diagnoses)?p.diagnoses.length:0}}
+function heatShort(p){if(!isFemaleDog(p))return '';const heats=healthSorted(p.heats,'start');if(!heats.length)return 'пока не отмечена';const ongoing=heats.find(h=>!h.end);if(ongoing)return 'идёт с '+fmt(ongoing.start)+' · '+heatDayText(heatDays(ongoing));return 'последняя — '+fmt(heats[0].start)}
+function healthHomeCard(p){const c=healthCounts(p),female=isFemaleDog(p);
+  return `<div class="card"><h3>🩺 Здоровье · Контроль</h3><p class="note" style="margin:-4px 0 10px">Анализы: ${c.analyses} · Диагнозы: ${c.diagnoses}${female?'<br>🌸 Течка: '+esc(heatShort(p)):''}</p>
+    <div class="cats">${female?`<button onclick="openHealth('heats')">🌸 Течка</button>`:''}<button onclick="openHealth('analyses')">🧪 Анализы</button><button onclick="openHealth('diagnoses')">📋 Диагнозы</button></div></div>`}
+function healthLinkCard(p){const c=healthCounts(p);
+  return `<div class="card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><div class="grow"><b>🩺 Здоровье · Контроль</b><div class="note" style="margin-top:2px">Анализы: ${c.analyses} · Диагнозы: ${c.diagnoses}${isFemaleDog(p)?'<br>🌸 Течка: '+esc(heatShort(p)):''}</div></div><button class="btn small sec" onclick="openHealth()">Открыть</button></div></div>`}
+function openHealth(t){if(t)healthTab=t;if(healthTab==='heats'&&!isFemaleDog(P()))healthTab='analyses';tab='health';render();window.scrollTo(0,0)}
+function healthV(){const p=P();if(healthTab==='heats'&&!isFemaleDog(p))healthTab='analyses';
+  const analyses=healthSorted(p.analyses,'date'),diagnoses=healthSorted(p.diagnoses,'date'),heats=healthSorted(p.heats,'start');
+  const tabs=[['analyses','🧪 Анализы',analyses.length],['diagnoses','📋 Диагнозы',diagnoses.length]];if(isFemaleDog(p))tabs.push(['heats','🌸 Течка',heats.length]);
+  let body='';
+  if(healthTab==='analyses'){
+    body=`<div class="health-sec"><h3>🧪 Анализы</h3><button class="btn small sec" onclick="openAnalysis()">＋ Добавить</button></div>
+      ${analyses.length?analyses.map(a=>analysisRow(a)).join(''):'<div class="empty">Анализов пока нет. Добавьте дату, название и результат — можно прикрепить фото или PDF.</div>'}`;
+  }else if(healthTab==='diagnoses'){
+    body=`<div class="health-sec"><h3>📋 Диагнозы</h3><button class="btn small sec" onclick="openDiagnosis()">＋ Добавить</button></div>
+      ${diagnoses.length?diagnoses.map(d=>diagnosisRow(d)).join(''):'<div class="empty">Диагнозов пока нет. Запишите дату, врача, диагноз и назначение.</div>'}`;
+  }else{
+    body=`<div class="health-sec"><h3>🌸 Течка</h3><button class="btn small sec" onclick="openHeat()">＋ Добавить</button></div>
+      ${heats.length?heats.map(h=>heatRow(h)).join(''):'<div class="empty">Течек пока нет. Отметьте дату начала — окончание можно добавить позже.</div>'}`;
+  }
+  return `<div class="card"><div class="health-head"><div><h2 style="font-size:22px;margin:0 0 4px">🩺 Здоровье · Контроль</h2><div class="note">${esc(p.name)}</div></div><button class="btn small ghost" onclick="tab='home';render();window.scrollTo(0,0)">← На главную</button></div>
+    <div class="cats" style="margin-top:12px">${tabs.map(([k,l,n])=>`<button class="${healthTab===k?'on':''}" onclick="healthTab='${k}';render()">${l}${n?' · '+n:''}</button>`).join('')}</div></div>
+    <div class="card">${body}</div>`}
+function analysisRow(a){return `<div class="row tap" role="button" tabindex="0" onclick="openAnalysis('${esc(a.id)}')"><div class="ic" style="background:#eaf3ff">🧪</div><div class="grow"><div class="t">${esc(a.title||'Анализ')}</div><div class="s">${fmt(a.date)}${a.clinic?' · '+esc(a.clinic):''}${a.doctor?' · '+esc(a.doctor):''}${a.file?' · 📎':''}</div>${a.result?`<div class="s" style="white-space:pre-wrap">${esc(a.result)}</div>`:''}</div><span class="chev">›</span></div>`}
+function diagnosisRow(d){return `<div class="row tap" role="button" tabindex="0" onclick="openDiagnosis('${esc(d.id)}')"><div class="ic" style="background:#fff0e6">📋</div><div class="grow"><div class="t">${esc(d.title||'Диагноз')}</div><div class="s">${fmt(d.date)}${d.doctor?' · '+esc(d.doctor):''}</div>${d.treatment?`<div class="s" style="white-space:pre-wrap">Назначение: ${esc(d.treatment)}</div>`:''}</div><span class="chev">›</span></div>`}
+function heatRow(h){const end=h.end;
+  return `<div class="row tap" role="button" tabindex="0" onclick="openHeat('${esc(h.id)}')"><div class="ic" style="background:#fdeaf1">🌸</div><div class="grow"><div class="t">${end?'Течка':'Течка идёт'}</div><div class="s">${fmt(h.start)} — ${end?fmt(end):'продолжается'} · ${heatDayText(heatDays(h))}</div>${h.note?`<div class="s">${esc(h.note)}</div>`:''}</div><span class="chev">›</span></div>`}
+function healthStateBytes(state){try{return new Blob([JSON.stringify(state)]).size}catch(e){return JSON.stringify(state).length*2}}
+function openAnalysis(id){const p=P();const a=id?(Array.isArray(p.analyses)?p.analyses:[]).find(x=>x.id===id):null;HF=a?{...a}:{id:'',date:today(),title:'',clinic:'',doctor:'',result:'',file:'',fileName:''};analysisSheet()}
+function analysisKeep(){const g=id=>document.getElementById(id);if(!g('ha-date'))return;HF.date=g('ha-date').value;HF.title=g('ha-title').value.trim();HF.clinic=g('ha-clinic').value.trim();HF.doctor=g('ha-doctor').value.trim();HF.result=g('ha-result').value.trim()}
+function analysisSheet(){const f=HF;const img=f.file&&f.file.startsWith('data:image/');
+  sheet(`<h3>🧪 ${f.id?'Анализ':'Новый анализ'}</h3>
+    <label>Название анализа</label><input id="ha-title" value="${esc(f.title||'')}" placeholder="Например: Общий анализ крови">
+    <div class="two"><div><label>Дата</label><input type="date" id="ha-date" value="${f.date||''}" max="${today()}"></div><div><label>Клиника</label><input id="ha-clinic" value="${esc(f.clinic||'')}" placeholder="Название клиники"></div></div>
+    <label>Врач</label><input id="ha-doctor" value="${esc(f.doctor||'')}" placeholder="Фамилия и имя">
+    <label>Результат или комментарий</label><textarea id="ha-result" placeholder="Показатели, выводы, что сказал врач…">${esc(f.result||'')}</textarea>
+    <label>Фото или PDF</label>
+    ${f.file?`${img?`<img class="health-file" src="${f.file}" alt="">`:''}<div class="s" style="margin:6px 0">📎 ${esc(f.fileName||'Файл')}</div><div class="actions"><a class="btn sec" href="${f.file}" target="_blank" rel="noopener" download="${esc(f.fileName||'analiz')}">Открыть файл</a><button class="btn ghost" onclick="healthRemoveFile()">Убрать файл</button></div>`:`<button class="btn ghost" onclick="healthPickFile()">📎 Прикрепить фото или PDF</button><p class="note">Фото сжимается автоматически, PDF — до 1 МБ.</p>`}
+    <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delAnalysis()">Удалить</button>`:''}<button class="btn" onclick="saveAnalysis()">Сохранить</button></div>`)}
+function healthRemoveFile(){analysisKeep();HF.file='';HF.fileName='';analysisSheet()}
+function healthPickFile(){analysisKeep();if(!HF)return;
+  const old=document.getElementById('healthFileIn');if(old)old.remove();
+  const inp=document.createElement('input');inp.type='file';inp.id='healthFileIn';inp.accept='image/*,application/pdf';inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async e=>{const f=e.target.files[0];inp.remove();if(!f||!HF)return;
+    if(f.size>2*1024*1024){toast('Файл больше 2 МБ — выберите файл меньше');return}
+    try{
+      if(f.type.startsWith('image/')){
+        const data=await new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(f);
+          img.onload=()=>{try{const m=1200,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.72))}catch(err){URL.revokeObjectURL(url);rej(err)}};
+          img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('photo'))};img.src=url});
+        HF.file=data;HF.fileName=f.name||'analysis.jpg';
+      }else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+        if(f.size>1024*1024){toast('PDF — не больше 1 МБ');return}
+        const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result));rd.onerror=()=>rej(Error('read'));rd.readAsDataURL(f)});
+        if(!data.startsWith('data:application/pdf')){toast('Не удалось прочитать PDF');return}
+        HF.file=data;HF.fileName=f.name||'analysis.pdf';
+      }else{toast('Можно прикрепить фото или PDF');return}
+      if(HF&&document.getElementById('mask').classList.contains('open')&&document.getElementById('ha-date'))analysisSheet();
+    }catch(err){toast('Не удалось прикрепить файл')}
+  };
+  inp.click()}
+function saveAnalysis(){const p=P();analysisKeep();if(!HF.title){toast('Напишите название анализа');return}if(!HF.date){toast('Укажите дату');return}if(HF.date>today()){toast('Дата анализа не может быть в будущем');return}
+  const item={id:HF.id||uid(),date:HF.date,title:HF.title,clinic:HF.clinic,doctor:HF.doctor,result:HF.result,file:HF.file||'',fileName:HF.fileName||''};
+  const had=Array.isArray(p.analyses),prev=had?JSON.parse(JSON.stringify(p.analyses)):[];const arr=had?p.analyses:[];const i=arr.findIndex(x=>x.id===item.id);
+  p.analyses=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(item.file&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.analyses=prev;else delete p.analyses;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старый файл или выберите файл меньше.');return}
+  if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}
+  HF=null;closeSheet();render();toast(i>=0?'Анализ обновлён':'Анализ сохранён')}
+function delAnalysis(){if(!HF||!HF.id)return;if(!confirm('Удалить этот анализ?'))return;const p=P();const had=Array.isArray(p.analyses),prev=had?JSON.parse(JSON.stringify(p.analyses)):[];p.analyses=(had?p.analyses:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}HF=null;closeSheet();render();toast('Анализ удалён')}
+function openDiagnosis(id){const p=P();const d=id?(Array.isArray(p.diagnoses)?p.diagnoses:[]).find(x=>x.id===id):null;HF=d?{...d}:{id:'',date:today(),title:'',doctor:'',treatment:'',note:''};diagnosisSheet()}
+function diagnosisKeep(){const g=id=>document.getElementById(id);if(!g('hd-date'))return;HF.date=g('hd-date').value;HF.title=g('hd-title').value.trim();HF.doctor=g('hd-doctor').value.trim();HF.treatment=g('hd-treatment').value.trim();HF.note=g('hd-note').value.trim()}
+function diagnosisSheet(){const f=HF;
+  sheet(`<h3>📋 ${f.id?'Диагноз':'Новый диагноз'}</h3>
+    <label>Диагноз</label><input id="hd-title" value="${esc(f.title||'')}" placeholder="Например: Отит">
+    <div class="two"><div><label>Дата</label><input type="date" id="hd-date" value="${f.date||''}" max="${today()}"></div><div><label>Врач</label><input id="hd-doctor" value="${esc(f.doctor||'')}" placeholder="Фамилия и имя"></div></div>
+    <label>Назначение</label><textarea id="hd-treatment" placeholder="Лечение, препараты, дозировка…">${esc(f.treatment||'')}</textarea>
+    <label>Заметка (необязательно)</label><textarea id="hd-note">${esc(f.note||'')}</textarea>
+    <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delDiagnosis()">Удалить</button>`:''}<button class="btn" onclick="saveDiagnosis()">Сохранить</button></div>`)}
+function saveDiagnosis(){const p=P();diagnosisKeep();if(!HF.title){toast('Напишите диагноз');return}if(!HF.date){toast('Укажите дату');return}if(HF.date>today()){toast('Дата не может быть в будущем');return}
+  const item={id:HF.id||uid(),date:HF.date,title:HF.title,doctor:HF.doctor,treatment:HF.treatment,note:HF.note};
+  const had=Array.isArray(p.diagnoses),prev=had?JSON.parse(JSON.stringify(p.diagnoses)):[];const arr=had?p.diagnoses:[];const i=arr.findIndex(x=>x.id===item.id);
+  p.diagnoses=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(!save()){if(had)p.diagnoses=prev;else delete p.diagnoses;return}
+  HF=null;closeSheet();render();toast(i>=0?'Диагноз обновлён':'Диагноз сохранён')}
+function delDiagnosis(){if(!HF||!HF.id)return;if(!confirm('Удалить этот диагноз?'))return;const p=P();const had=Array.isArray(p.diagnoses),prev=had?JSON.parse(JSON.stringify(p.diagnoses)):[];p.diagnoses=(had?p.diagnoses:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.diagnoses=prev;else delete p.diagnoses;return}HF=null;closeSheet();render();toast('Диагноз удалён')}
+function openHeat(id){if(!isFemaleDog(P()))return;const p=P();const h=id?(Array.isArray(p.heats)?p.heats:[]).find(x=>x.id===id):null;HF=h?{...h}:{id:'',start:today(),end:'',note:''};heatSheet()}
+function heatKeep(){const g=id=>document.getElementById(id);if(!g('hh-start'))return;HF.start=g('hh-start').value;HF.end=g('hh-end').value;HF.note=g('hh-note').value.trim()}
+function heatSheet(){const f=HF;
+  sheet(`<h3>🌸 ${f.id?'Течка':'Новая течка'}</h3>
+    <label>Дата начала</label><input type="date" id="hh-start" value="${f.start||''}" max="${today()}">
+    <label>Дата окончания (если уже закончилась)</label><input type="date" id="hh-end" value="${f.end||''}" max="${today()}">
+    <p class="note" style="margin-top:6px">Если течка ещё идёт, оставьте окончание пустым — длительность посчитается по сегодняшний день.</p>
+    <label>Заметка</label><textarea id="hh-note" placeholder="Самочувствие, поведение, вязка…">${esc(f.note||'')}</textarea>
+    <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delHeat()">Удалить</button>`:''}<button class="btn" onclick="saveHeat()">Сохранить</button></div>`)}
+function saveHeat(){if(!isFemaleDog(P()))return;const p=P();heatKeep();if(!HF.start){toast('Укажите дату начала');return}if(HF.start>today()){toast('Дата начала не может быть в будущем');return}if(HF.end&&HF.end<HF.start){toast('Окончание не может быть раньше начала');return}if(HF.end&&HF.end>today()){toast('Дата окончания не может быть в будущем');return}
+  const item={id:HF.id||uid(),start:HF.start,end:HF.end||'',note:HF.note};
+  const had=Array.isArray(p.heats),prev=had?JSON.parse(JSON.stringify(p.heats)):[];const arr=had?p.heats:[];const i=arr.findIndex(x=>x.id===item.id);
+  p.heats=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(!save()){if(had)p.heats=prev;else delete p.heats;return}
+  HF=null;closeSheet();render();toast(i>=0?'Течка обновлена':'Течка сохранена')}
+function delHeat(){if(!isFemaleDog(P())||!HF||!HF.id)return;if(!confirm('Удалить эту запись о течке?'))return;const p=P();const had=Array.isArray(p.heats),prev=had?JSON.parse(JSON.stringify(p.heats)):[];p.heats=(had?p.heats:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.heats=prev;else delete p.heats;return}HF=null;closeSheet();render();toast('Запись о течке удалена')}
 
 /* ============ ВЫСТАВКИ И НАГРАДЫ ============ */
 const SHOW_ST=[['yes','Участвуем'],['want','Хотим попробовать'],['no','Не участвуем']];
@@ -773,6 +890,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   return `<div class="card hero"><div class="avatar" role="button" tabindex="0" aria-label="Изменить фото" onclick="photoTarget='${p.id}';document.getElementById('photoIn').click()">${petIcon(p)}</div><div class="grow"><h2>${esc(p.name)} ${shareBadge(p)}</h2><div class="sub">Нажмите на фото, чтобы сменить</div></div></div>
   ${shareCard(p)}
   <div class="card"><h3>🏋️ Тренировки</h3><p class="note" style="margin:0 0 10px">Дневник занятий: задачи, что получилось, план на следующий раз. Несколько тренировок в день и любой вид спорта.</p><button class="btn sec" onclick="openTrainings()">Открыть дневник тренировок</button></div>
+  ${healthLinkCard(p)}
   <div class="card">${kv('Вид',SPECIES[p.species].n)}${kv('Порода',p.breed)}${kv('Пол',p.sex)}${kv('Дата рождения',p.birth?(fmt(p.birth)+(parse(p.birth).getFullYear()===new Date().getFullYear()?' '+new Date().getFullYear():'')):'')}${kv('Возраст',age(p.birth))}
     ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
@@ -803,8 +921,8 @@ function formSheet(){const p=P();const reps=REPS.concat(F.repeat&&!REPS.some(r=>
   <label>Что</label><div class="cats">${Object.keys(CATS).map(k=>`<button class="${F.cat===k?'on':''}" onclick="setF('cat','${k}')">${CATS[k].i} ${CATS[k].n}</button>`).join('')}</div>
   ${F.mode==='new'?`<label>Статус</label><div class="cats"><button class="${F.status==='done'?'on':''}" onclick="setF('status','done')">✓ Уже сделано</button><button class="${F.status==='plan'?'on':''}" onclick="setF('status','plan')">🗓 Запланировать</button></div>`:''}
   ${F.cat==='vac'?prepBlock():''}
-  <label>Название / препарат</label><input id="f-title" value="${esc(F.title)}" placeholder="Например: ${esc(tpl(p.species,F.cat)[0]?.[0]||'')}">
-  <div class="chips">${tpl(p.species,F.cat).map((t,i)=>`<button onclick="useT(${i})">${esc(t[0])}${t[1]?' · '+repeatText(t[1]):''}</button>`).join('')}</div>
+  <label>Название / препарат</label><input id="f-title" value="${esc(F.title)}" placeholder="Например: ${esc(tpl(p.species,F.cat,p)[0]?.[0]||'')}">
+  <div class="chips">${tpl(p.species,F.cat,p).map((t,i)=>`<button onclick="useT(${i})">${esc(t[0])}${t[1]?' · '+repeatText(t[1]):''}</button>`).join('')}</div>
   <div class="two"><div><label>Дата</label><input type="date" id="f-date" value="${F.date}"></div><div><label>Повторять</label><select id="f-rep">${reps.map(o=>`<option value="${o[0]}" ${+F.repeat===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div></div>
   <label>Повторять до (для курса, необязательно)</label><input type="date" id="f-until" value="${F.until||''}">
   <label>Заметка (доза, клиника, реакция)</label><textarea id="f-note" placeholder="Например: 1/4 таблетки, после еды">${esc(F.note||'')}</textarea>
@@ -819,7 +937,7 @@ function prepToggle(on){keepInputs();F.prepDays=on?(+F.prepDays>0?+F.prepDays:14
 function keepInputs(){const g=id=>document.getElementById(id);if(!g('f-title'))return;F.title=g('f-title').value;F.date=g('f-date').value;F.repeat=+g('f-rep').value;F.until=g('f-until').value;F.note=g('f-note').value;
   if(g('f-prep-on')){F.prepDays=g('f-prep-on').checked?+(g('f-prep-days')?.value||F.prepDays||14):0;const pt=g('f-prep-text');if(pt)F.prepText=pt.value}}
 function setF(k,v){keepInputs();F[k]=v;formSheet()}
-function useT(i){keepInputs();const t=tpl(P().species,F.cat)[i];F.title=t[0];F.repeat=t[1];formSheet()}
+function useT(i){keepInputs();const t=tpl(P().species,F.cat,P())[i];F.title=t[0];F.repeat=t[1];formSheet()}
 function saveF(doneNow){const p=P();keepInputs();const stop=document.getElementById('f-stop');if(!F.title.trim())F.title=CATS[F.cat].n;if(!F.date){toast('Укажите дату');return}
   if((F.mode==='rec'||(F.mode==='new'&&F.status==='done'))&&F.date>today()){toast('Эта дата ещё не наступила. Выберите «Запланировать»');return}
   const oldRecords=JSON.parse(JSON.stringify(p.records)),oldPlans=JSON.parse(JSON.stringify(p.plans));
@@ -905,6 +1023,26 @@ function validateBackup(o){
         if((key==='records'||key==='plans') && !Object.hasOwn(CATS,row.cat))throw Error('category');
         if(typeof row.date!=='string' || !/^\d{4}-\d{2}-\d{2}$/.test(row.date))throw Error('date');
       }
+    }
+    for(const key of ['analyses','diagnoses','heats']){
+      if(p[key]===undefined)p[key]=[];
+      if(!Array.isArray(p[key]))throw Error('health');
+    }
+    const healthDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
+    const healthId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s);
+    const healthText=(row,keys)=>{for(const k of keys)if(row[k]!==undefined&&typeof row[k]!=='string')throw Error('health')};
+    for(const row of p.analyses){
+      if(!row||!healthId(row.id)||!healthDate(row.date))throw Error('health');
+      healthText(row,['title','clinic','doctor','result','fileName']);
+      if(row.file && (typeof row.file!=='string' || !/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[a-zA-Z0-9+/=]+$/.test(row.file)))throw Error('health');
+    }
+    for(const row of p.diagnoses){
+      if(!row||!healthId(row.id)||!healthDate(row.date))throw Error('health');
+      healthText(row,['title','doctor','treatment','note']);
+    }
+    for(const row of p.heats){
+      if(!row||!healthId(row.id)||!healthDate(row.start)||(row.end && !healthDate(row.end))||(row.end && row.end<row.start))throw Error('health');
+      healthText(row,['note']);
     }
     if(!p.walks || typeof p.walks!=='object' || Array.isArray(p.walks))p.walks={};
     const legacyThemes={'#006b5d':'#124733','#6b3e26':'#6b3e26','#d9577a':'#a62d53','#2f9e86':'#176b57','#7b61c9':'#6244a3','#3a7fc1':'#235d94','#454a55':'#454a55','#d4901a':'#805500'};
