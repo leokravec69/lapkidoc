@@ -567,7 +567,7 @@ function save(){
 }
 const uid=()=>Math.random().toString(36).slice(2,10);
 const P=()=>S.pets.find(p=>p.id===S.current)||S.pets[0];
-function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],dnaTests:[],diagnoses:[],heats:[],pedigree:{number:'',date:'',club:'',note:'',files:[]}},o)}
+function newPet(o){return Object.assign({id:uid(),name:'',species:'dog',breed:'',sex:'Девочка',birth:'',color:'',chip:'',brand:'',passport:'',food:'',allergy:'',vet:'',vetPhone:'',notes:'',photo:'',theme:THEMES[0][1],weights:[],records:[],plans:[],walks:{},analyses:[],dnaTests:[],diagnoses:[],heats:[],titles:[],pedigree:{number:'',date:'',club:'',note:'',files:[]}},o)}
 /* ============ ДАТЫ ============ */
 const pad=n=>String(n).padStart(2,'0');
 const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
@@ -994,7 +994,7 @@ function openPedigreeShare(){
   const p=P(),d=pedigreeOf(p);
   if(!d.files.length){toast('Сначала добавьте фото или скан родословной');return}
   sheet(`<h3>Поделиться родословной</h3>
-    <p class="note">Выберите фото и сканы для PDF. В документ попадут данные питомца, номер/дата/клуб (если заполнены) и выбранные изображения. Данные владельца не добавляются; PDF отправляется через системное «Поделиться» или скачивается.</p>
+    <p class="note">Выберите фото и сканы для PDF. В документ попадут данные питомца, номер/дата/клуб (если заполнены), титулы отдельным разделом и выбранные изображения. Данные владельца не добавляются; PDF отправляется через системное «Поделиться» или скачивается.</p>
     <div>${d.files.map((f,i)=>`<label class="dna-pick"><input type="checkbox" id="ped-sel-${i}" checked><span><b>${esc(f.name||'Фото '+(i+1))}</b></span></label>`).join('')}</div>
     <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="pedigreeSelectAll(true)">Выбрать все</button><button class="btn ghost small" onclick="pedigreeSelectAll(false)">Снять выбор</button></div>
     <div class="actions"><button class="btn ghost" onclick="closeSheet()">Отмена</button><button class="btn" onclick="sharePedigreePdf()">📄 Поделиться PDF</button></div>`);
@@ -1050,6 +1050,38 @@ async function makePedigreePdf(pet,files){
     ctx.fillStyle=ink;ctx.font=font(500,24);lines.forEach(line=>{y+=32;ctx.fillText(dnaFitText(ctx,line,W-M*2,500,24,16),M,y)});
   }
   pages.push({canvas:c,ctx});
+  {
+    const titleList=petTitles(pet);
+    if(titleList.length){
+      const newTitlePage=async()=>{
+        const tc=document.createElement('canvas');tc.width=W;tc.height=H;const tctx=tc.getContext('2d');
+        tctx.fillStyle=paper;tctx.fillRect(0,0,W,H);
+        tctx.fillStyle=theme;tctx.fillRect(0,0,W,120);dnaPaw(tctx,M,32,52,'#fff');
+        tctx.fillStyle='#fff';tctx.font=font(800,38);tctx.fillText('Лапки',M+70,70);
+        tctx.font=font(600,22);tctx.fillStyle='rgba(255,255,255,.86)';tctx.fillText('Родословная · '+(pet.name||'питомец'),M+70,100);
+        tctx.fillStyle=ink;tctx.font=font(800,36);tctx.fillText('Титулы',M,200);
+        tctx.strokeStyle=theme;tctx.lineWidth=4;tctx.beginPath();tctx.moveTo(M,220);tctx.lineTo(M+90,220);tctx.stroke();
+        return {canvas:tc,ctx:tctx,y:270};
+      };
+      let tp=await newTitlePage();let ty=tp.y;
+      for(const t of titleList){
+        const tctx=tp.ctx;const date=pdfDateText(t.date||'');const club=t.club?('Клуб / организация: '+t.club):'';
+        const noteLines=t.note?dnaWrapLines(tctx,t.note,W-M*2):[];if(noteLines.length>3){noteLines.length=3;noteLines[2]+='…'}
+        const blockH=56+(club?30:0)+noteLines.length*28+26;
+        if(ty+blockH>H-110&&ty>tp.y){pages.push({canvas:tp.canvas,ctx:tp.ctx});tp=await newTitlePage();ty=tp.y}
+        const c2=tp.ctx;const titleText=t.title||'Титул';let ts=30;c2.font=font(700,ts);
+        while(c2.measureText(titleText).width>W-M*2-(date?170:0)&&ts>20){ts-=1;c2.font=font(700,ts)}
+        c2.fillStyle=ink;c2.fillText(titleText,M,ty+30);
+        if(date){c2.textAlign='right';c2.fillStyle=muted;c2.font=font(600,22);c2.fillText(date,W-M,ty+30);c2.textAlign='left'}
+        let yy=ty+30;
+        if(club){yy+=30;c2.fillStyle=muted;c2.font=font(500,21);c2.fillText(dnaFitText(c2,club,W-M*2,500,21,15),M,yy)}
+        if(noteLines.length){c2.fillStyle='#54473e';c2.font=font(500,21);noteLines.forEach(line=>{yy+=28;c2.fillText(dnaFitText(c2,line,W-M*2,500,21,15),M,yy)})}
+        ty+=blockH;
+        c2.strokeStyle='rgba(43,33,26,.12)';c2.lineWidth=1.5;c2.beginPath();c2.moveTo(M,ty-8);c2.lineTo(W-M,ty-8);c2.stroke();
+      }
+      pages.push({canvas:tp.canvas,ctx:tp.ctx});
+    }
+  }
   for(let i=0;i<files.length;i++){
     const f=files[i];let im=null;try{im=await pdfLoadImage(f.data)}catch(e){}
     const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pctx=pc.getContext('2d');
@@ -1084,7 +1116,7 @@ const AW_CLASS_RANK={'бэби':0,'беби':0,'baby':0,'щенки':1,'щено
   'открытый':4,'открытая':4,'open':4,'рабочий':5,'рабочая':5,'working':5,'чемпионы':6,'чемпион':6,'champion':6,'champions':6,
   'ветераны':7,'ветеран':7,'veteran':7,'veterans':7};
 function awClassRank(a){const v=String(a&&a.title||'').trim().toLowerCase().replace(/ё/g,'е').replace(/^класс\s+/,'');return Object.hasOwn(AW_CLASS_RANK,v)?AW_CLASS_RANK[v]:Infinity}
-function awSorted(awards){const list=[...awards].sort((a,b)=>(b.date||'').localeCompare(a.date||''));if(!list.some(a=>Number.isFinite(awClassRank(a))))return list;return list.sort((a,b)=>{const ra=awClassRank(a),rb=awClassRank(b);if(ra!==rb)return ra-rb;return (b.date||'').localeCompare(a.date||'')})}
+function awSorted(awards){return [...awards].sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')))}
 function shSp(){return P().species}
 function shData(){const h=P();if(!h.show)h.show={st:'',ints:[],awards:[]};h.show.ints=h.show.ints||[];h.show.awards=h.show.awards||[];return h.show}
 function shRender(){const y=window.scrollY;render();window.scrollTo(0,y)}
@@ -1093,7 +1125,7 @@ function toggleShowInt(k){const s=shData();const prev=s.ints;s.ints=s.ints.inclu
 function showCard(){const s=shData(),sp=shSp();const aw=awSorted(s.awards);
   return `<div class="card shw"><h3>Выставки и награды</h3>
     <label>Участвуете в выставках?</label><div class="cats">${SHOW_ST.map(([k,l])=>`<button class="${s.st===k?'on':''}" onclick="setShowSt('${k}')">${l}</button>`).join('')}</div>
-    ${s.st!=='no'?`<label style="margin-top:14px">Награды и титулы</label>
+    ${s.st!=='no'?`<label style="margin-top:14px">Награды и классы</label>
     ${aw.length?aw.map(a=>{const ph=awPhotos(a);return `<div class="row tap" onclick="openAward('${a.id}')">${ph.length?`<img class="aw-th" src="${ph[0]}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',a.city?'Город: '+a.city:'',a.event?'Выставка: '+a.event:''].filter(Boolean).map(esc).join(' · ')}${ph.length>1?' · 📷 '+ph.length:''}</div></div><span class="chev">›</span></div>`}).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом и описание — фото сохранятся здесь.</div>`}
     <button class="btn sec" style="margin-top:10px" onclick="openAward()">＋ Добавить награду</button>`:''}
     <button class="btn sec" style="margin-top:10px" onclick="shareAchievements()">📄 Поделиться достижениями</button>
@@ -1130,6 +1162,170 @@ function saveAward(){awKeep();if(!AWD.title){toast('Укажите класс');
   if(item.photos.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){s.awards=prev;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старое фото или выберите фото меньше.');return}
   if(!save()){s.awards=prev;return}closeSheet();shRender();toast('Награда сохранена 🏆')}
 function delAward(){if(!confirm('Удалить эту награду?'))return;const s=shData();const prev=s.awards;s.awards=s.awards.filter(x=>x.id!==AWD.id);if(!save()){s.awards=prev;return}closeSheet();shRender()}
+
+/* ============ ТИТУЛЫ ============ */
+const TITLE_HINTS=['Юный чемпион России','Чемпион России','Гранд-Чемпион России','Чемпион РКФ','Интерчемпион','Чемпион породы','Чемпион клуба','Кандидат в чемпионы','Лучший щенок','Лучший юниор'];
+function titleFileOk(data){return typeof data==='string'&&/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/.test(data)}
+function titleFiles(t){
+  const out=[];
+  if(Array.isArray(t&&t.files))for(const f of t.files)if(f&&typeof f==='object'&&!Array.isArray(f)&&titleFileOk(f.data))out.push({data:f.data,name:typeof f.name==='string'?f.name:'Фото подтверждения'});
+  if(!out.length&&t&&titleFileOk(t.photo))out.push({data:t.photo,name:'Фото подтверждения'});
+  return out;
+}
+function titleItem(t){
+  return {id:typeof t.id==='string'?t.id:'',title:String(t.title||'').trim(),date:typeof t.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(t.date)?t.date:'',club:typeof t.club==='string'?t.club:'',note:typeof t.note==='string'?t.note:'',files:titleFiles(t)};
+}
+function petTitles(p){
+  const list=Array.isArray(p&&p.titles)?p.titles:[];
+  return list.filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.id==='string'&&t.id&&typeof t.title==='string'&&t.title.trim()).map(titleItem).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));
+}
+function titlesCard(){
+  const p=P(),list=petTitles(p);
+  return `<div class="card" id="titles-card"><div style="display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap"><h3 style="margin:0">🏅 Титулы</h3><button class="btn small sec" onclick="openTitle()">＋ Добавить титул</button></div>
+    <p class="note" style="margin:4px 0 8px">Отдельные звания и титулы, не связанные с классом на выставке.${list.length?' Добавлено: '+list.length+'.':''}</p>
+    ${list.length?list.map(t=>titleRow(t)).join(''):'<div class="empty">Титулов пока нет. Например: «Чемпион России», «Гранд-Чемпион», «Интерчемпион».</div>'}
+    <button class="btn sec" style="margin-top:10px" onclick="openTitlesShare()">📄 Поделиться титулами</button></div>`}
+function titleRow(t){const files=titleFiles(t),n=files.length;
+  return `<div class="row tap" role="button" tabindex="0" onclick="openTitle('${esc(t.id)}')">${n?`<img class="aw-th" src="${files[0].data}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(t.title)}</div><div class="s">${[t.date?fmt(t.date)+' '+t.date.slice(0,4):'',t.club?'Клуб: '+t.club:'',n?'📎 '+n:''].filter(Boolean).map(esc).join(' · ')}</div>${t.note?`<div class="s" style="white-space:pre-wrap">${esc(t.note)}</div>`:''}</div><span class="chev">›</span></div>`}
+let TIF=null;
+function openTitle(id){const p=P();const t=id?(Array.isArray(p.titles)?p.titles:[]).find(x=>x&&x.id===id):null;TIF=t?{id:t.id,title:t.title||'',date:t.date||'',club:typeof t.club==='string'?t.club:'',note:typeof t.note==='string'?t.note:'',files:titleFiles(t).map(f=>({...f}))}:{id:'',title:'',date:today(),club:'',note:'',files:[]};titleSheet()}
+function titleKeep(){const g=id=>document.getElementById(id);if(!g('ti-title'))return;TIF.title=g('ti-title').value.trim();TIF.date=g('ti-date').value;TIF.club=g('ti-club').value.trim();TIF.note=g('ti-note').value.trim()}
+function titleSheet(){const f=TIF,files=f.files||[];
+  sheet(`<h3>🏅 ${f.id?'Титул':'Новый титул'}</h3>
+    <label>Название титула</label><input id="ti-title" list="ti-hints" value="${esc(f.title||'')}" placeholder="Например: Чемпион России"><datalist id="ti-hints">${TITLE_HINTS.map(x=>`<option value="${esc(x)}">`).join('')}</datalist>
+    <div class="two"><div><label>Дата</label><input type="date" id="ti-date" value="${f.date||''}" max="${today()}"></div><div><label>Клуб / организация</label><input id="ti-club" value="${esc(f.club||'')}" placeholder="РКФ, клуб…"></div></div>
+    <label>Заметка</label><textarea id="ti-note" placeholder="Номер диплома, судья, подробности…">${esc(f.note||'')}</textarea>
+    <label>Фото или скан подтверждения${files.length?' · '+files.length:''}</label>
+    ${files.length?`<div class="pedigree-files">${files.map((file,i)=>`<div class="pedigree-file"><a href="${file.data}" target="_blank" rel="noopener" aria-label="Открыть ${esc(file.name||'подтверждение')}"><img src="${file.data}" alt=""></a><div class="ped-meta"><span class="ped-name">${esc(file.name||'Фото '+(i+1))}</span><a class="health-open" href="${file.data}" target="_blank" rel="noopener" download="${esc(file.name||'titul')}">Открыть</a><button type="button" class="btn ghost small" onclick="titleRemoveFile(${i})">Убрать</button></div></div>`).join('')}</div>`:''}
+    <button class="btn ghost" style="margin-top:${files.length?'10px':'4px'}" onclick="titlePickFile()">📎 ${files.length?'Добавить ещё':'Добавить фото или скан'}</button>
+    <p class="note">Можно несколько файлов. Фото сжимается автоматически; общий размер дневника с вложениями — до 2,5 МБ.</p>
+    <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delTitle()">Удалить</button>`:''}<button class="btn" onclick="saveTitle()">Сохранить</button></div>`)}
+function titleRemoveFile(i){titleKeep();if(!TIF)return;if(!confirm('Убрать это фото из титула?'))return;if(!Number.isInteger(i)||!TIF.files[i])return;TIF.files.splice(i,1);titleSheet()}
+function titlePickFile(){titleKeep();if(!TIF)return;
+  const old=document.getElementById('titleFileIn');if(old)old.remove();
+  const inp=document.createElement('input');inp.type='file';inp.id='titleFileIn';inp.accept='image/*';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async e=>{const picked=Array.from(e.target.files||[]);inp.remove();if(!picked.length||!TIF)return;
+    const files=(TIF.files||[]).slice();
+    for(const f of picked){
+      if(f.size>12*1024*1024){toast('Фото «'+f.name+'» больше 12 МБ — пропущено');continue}
+      if(f.type&&!f.type.startsWith('image/')){toast('«'+f.name+'»: можно добавить только фото или скан изображением');continue}
+      try{const data=await imageToData(f,1200,.7);files.push({data,name:f.name||'titul.jpg'})}
+      catch(err){toast('Не удалось добавить «'+f.name+'»')}
+    }
+    if(!TIF)return;TIF.files=files;
+    if(document.getElementById('mask').classList.contains('open')&&document.getElementById('ti-title'))titleSheet();
+  };
+  inp.click()}
+function saveTitle(){const p=P();if(!TIF)return;titleKeep();if(!TIF.title){toast('Напишите название титула');return}if(TIF.date&&TIF.date>today()){toast('Дата не может быть в будущем');return}
+  const files=(TIF.files||[]).filter(f=>f&&titleFileOk(f.data)).map(f=>({data:f.data,name:typeof f.name==='string'?f.name:'Фото подтверждения'}));
+  const item={id:TIF.id||uid(),title:TIF.title,date:TIF.date||'',club:(TIF.club||'').trim(),note:(TIF.note||'').trim(),files};
+  const had=Array.isArray(p.titles),prev=had?JSON.parse(JSON.stringify(p.titles)):[];const arr=had?p.titles:[];const i=arr.findIndex(x=>x&&x.id===item.id);
+  p.titles=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
+  if(files.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.titles=prev;else delete p.titles;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старое фото или выберите фото меньше.');return}
+  if(!save()){if(had)p.titles=prev;else delete p.titles;return}
+  TIF=null;closeSheet();render();toast(i>=0?'Титул обновлён':'Титул сохранён 🏅')}
+function delTitle(){if(!TIF||!TIF.id||!confirm('Удалить этот титул?'))return;const p=P(),had=Array.isArray(p.titles),prev=had?JSON.parse(JSON.stringify(p.titles)):[];p.titles=(had?p.titles:[]).filter(x=>x&&x.id!==TIF.id);if(!save()){if(had)p.titles=prev;else delete p.titles;return}TIF=null;closeSheet();render();toast('Титул удалён')}
+function titlesSelectAll(on){document.querySelectorAll('[id^="titles-sel-"]').forEach(el=>{el.checked=!!on})}
+function openTitlesShare(){const p=P(),list=petTitles(p);
+  if(!list.length){toast('Сначала добавьте титул');return}
+  sheet(`<h3>Поделиться титулами</h3>
+    <p class="note">Выберите титулы для PDF. В документ попадут данные питомца и выбранные титулы. Данные владельца не добавляются; PDF отправляется через системное «Поделиться» или скачивается.</p>
+    <div>${list.map(t=>`<label class="dna-pick"><input type="checkbox" id="titles-sel-${esc(t.id)}" checked><span><b>${esc(t.title)}</b><br><span class="s">${[t.date?fmt(t.date)+' '+t.date.slice(0,4):'',t.club?esc(t.club):'',titleFiles(t).length?'📎 '+titleFiles(t).length:''].filter(Boolean).join(' · ')}</span></span></label>`).join('')}</div>
+    <div class="actions" style="margin-top:6px"><button class="btn ghost small" onclick="titlesSelectAll(true)">Выбрать все</button><button class="btn ghost small" onclick="titlesSelectAll(false)">Снять выбор</button></div>
+    <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="titles-with-files" checked style="width:auto;-webkit-appearance:checkbox;appearance:auto"> Приложить фото/сканы подтверждений</label>
+    <div class="actions"><button class="btn ghost" onclick="closeSheet()">Отмена</button><button class="btn" onclick="shareTitlesPdf()">📄 Поделиться PDF</button></div>`)}
+async function shareTitlesPdf(){
+  if(window.__titlesPdfBusy)return;
+  const p=P(),list=petTitles(p);
+  const selected=list.filter(t=>{const el=document.getElementById('titles-sel-'+t.id);return el&&el.checked});
+  if(!selected.length){toast('Выберите хотя бы один титул');return}
+  const withFiles=!!(document.getElementById('titles-with-files')||{}).checked;
+  window.__titlesPdfBusy=true;
+  try{
+    closeSheet();toast('Готовим PDF…');
+    const blob=await makeTitlesPdf(p,selected,withFiles);
+    const safe=(p.name||'питомец').replace(/[\\/:*?"<>|]+/g,' ').trim()||'питомец';
+    await shareFile(safe+'-титулы.pdf',blob,'application/pdf');
+  }catch(e){toast('Не получилось сформировать PDF')}
+  finally{window.__titlesPdfBusy=false}
+}
+const TITLES_PDF_W=1240,TITLES_PDF_H=1754;
+async function makeTitlesPdf(pet,titles,withFiles){
+  if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+  const theme=/^#[0-9a-f]{6}$/i.test(pet.theme||'')?pet.theme:THEMES[0][1];
+  const W=TITLES_PDF_W,H=TITLES_PDF_H,M=80,bottom=H-110,ink='#2b211a',muted='#7d6f64',paper='#fbf7f2';
+  const font=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const pages=[];
+  const list=(Array.isArray(titles)?titles:[]).map(titleItem).filter(t=>t.title);
+  const newPage=async first=>{
+    const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
+    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+    if(!first){
+      ctx.fillStyle=theme;ctx.fillRect(0,0,W,120);dnaPaw(ctx,M,32,52,'#fff');
+      ctx.fillStyle='#fff';ctx.font=font(800,38);ctx.fillText('Лапки',M+70,70);
+      ctx.font=font(600,22);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Титулы · '+(pet.name||'питомец'),M+70,100);
+      return {canvas,ctx,listY:180};
+    }
+    ctx.fillStyle=theme;ctx.fillRect(0,0,W,210);dnaPaw(ctx,M,54,88,'#fff');
+    ctx.fillStyle='#fff';ctx.font=font(800,70);ctx.fillText('Лапки',M+112,120);
+    ctx.font=font(600,25);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Дневник питомца',M+114,158);
+    ctx.font=font(700,26);ctx.fillStyle='rgba(255,255,255,.9)';ctx.textAlign='right';ctx.fillText('Титулы',W-M,120);ctx.textAlign='left';
+    const fx=M,fy=260,fw=300,fh=350;ctx.fillStyle='#fff';dnaRoundRect(ctx,fx,fy,fw,fh,28);ctx.fill();ctx.strokeStyle='rgba(43,33,26,.12)';ctx.lineWidth=2;ctx.stroke();
+    if(pet.photo){try{const im=await pdfLoadImage(pet.photo);const pad=18,k=Math.min((fw-pad*2)/im.width,(fh-pad*2)/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh)}catch(e){}}
+    else{ctx.save();ctx.globalAlpha=.15;dnaPaw(ctx,fx+fw/2-55,fy+fh/2-60,110,theme);ctx.restore()}
+    const tx=420;let ty=330;
+    ctx.fillStyle=ink;let ns=50;ctx.font=font(800,ns);while(ctx.measureText(pet.name||'Питомец').width>W-M-tx&&ns>28){ns-=2;ctx.font=font(800,ns)}ctx.fillText(pet.name||'Питомец',tx,ty);
+    const rows=[['Порода',pet.breed||'—'],['Пол',pet.sex||'—'],['Дата рождения',pet.birth?pdfDateText(pet.birth)+(age(pet.birth)?' · '+age(pet.birth):''):'—']];
+    let ry=ty+78;
+    rows.forEach(([lab,val])=>{ctx.fillStyle=muted;ctx.font=font(600,21);ctx.fillText(lab,tx,ry);ctx.fillStyle=ink;let vs=30;ctx.font=font(600,vs);while(ctx.measureText(val).width>W-M-tx&&vs>19){vs-=2;ctx.font=font(600,vs)}ctx.fillText(val,tx,ry+36);ry+=90});
+    ctx.fillStyle=ink;ctx.font=font(800,36);ctx.fillText('Титулы',M,710);
+    ctx.strokeStyle=theme;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M,732);ctx.lineTo(M+100,732);ctx.stroke();
+    return {canvas,ctx,listY:780};
+  };
+  let page=await newPage(true);let y=page.listY;
+  if(!list.length){page.ctx.fillStyle=muted;page.ctx.font=font(500,24);page.ctx.fillText('Титулы не выбраны',M,y+30);y+=60}
+  for(const t of list){
+    const ctx=page.ctx,titleText=t.title||'Титул',date=pdfDateText(t.date||''),club=t.club?('Клуб / организация: '+t.club):'';
+    const noteLines=t.note?dnaWrapLines(ctx,t.note,W-M*2):[];if(noteLines.length>3){noteLines.length=3;noteLines[2]+='…'}
+    const proofCount=withFiles?titleFiles(t).length:0;
+    const blockH=56+(club?30:0)+noteLines.length*28+(proofCount?26:0)+28;
+    if(y+blockH>bottom&&y>page.listY){pages.push(page);page=await newPage(false);y=page.listY}
+    const c2=page.ctx;let ts=30;c2.font=font(700,ts);
+    while(c2.measureText(titleText).width>W-M*2-(date?170:0)&&ts>20){ts-=1;c2.font=font(700,ts)}
+    c2.fillStyle=ink;c2.fillText(titleText,M,y+30);
+    if(date){c2.textAlign='right';c2.fillStyle=muted;c2.font=font(600,22);c2.fillText(date,W-M,y+30);c2.textAlign='left'}
+    let yy=y+30;
+    if(club){yy+=30;c2.fillStyle=muted;c2.font=font(500,21);c2.fillText(dnaFitText(c2,club,W-M*2,500,21,15),M,yy)}
+    if(noteLines.length){c2.fillStyle='#54473e';c2.font=font(500,21);noteLines.forEach(line=>{yy+=28;c2.fillText(dnaFitText(c2,line,W-M*2,500,21,15),M,yy)})}
+    if(proofCount){yy+=26;c2.fillStyle=muted;c2.font=font(500,20);c2.fillText('Приложено фото подтверждения: '+proofCount,M,yy)}
+    y+=blockH;
+    c2.strokeStyle='rgba(43,33,26,.12)';c2.lineWidth=1.5;c2.beginPath();c2.moveTo(M,y-8);c2.lineTo(W-M,y-8);c2.stroke();
+  }
+  pages.push(page);
+  if(withFiles){
+    for(const t of list){
+      const fs=titleFiles(t);
+      for(let i=0;i<fs.length;i++){
+        const f=fs[i];let im=null;try{im=await pdfLoadImage(f.data)}catch(e){}
+        const pc=document.createElement('canvas');pc.width=W;pc.height=H;const pctx=pc.getContext('2d');
+        pctx.fillStyle=paper;pctx.fillRect(0,0,W,H);
+        pctx.fillStyle=theme;pctx.fillRect(0,0,W,120);dnaPaw(pctx,M,32,52,'#fff');
+        pctx.fillStyle='#fff';pctx.font=font(800,38);pctx.fillText('Лапки',M+70,70);
+        pctx.font=font(600,22);pctx.fillStyle='rgba(255,255,255,.86)';pctx.fillText('Титулы · '+(pet.name||'питомец'),M+70,100);
+        const caption=(t.title||'Титул')+(f.name?' · '+f.name:'');
+        pctx.fillStyle=muted;pctx.font=font(500,20);pctx.fillText(dnaFitText(pctx,caption,W-M*2,500,20,14),M,148);
+        const top=170,bot=H-110;
+        if(im){const maxW=W-M*2,maxH=bot-top,k=Math.min(maxW/im.width,maxH/im.height),dw=im.width*k,dh=im.height*k,dx=M+(maxW-dw)/2,dy=top+(maxH-dh)/2;pctx.fillStyle='#fff';pctx.fillRect(dx-2,dy-2,dw+4,dh+4);pctx.drawImage(im,dx,dy,dw,dh)}
+        else{pctx.fillStyle=muted;pctx.font=font(500,24);pctx.fillText('Изображение не открылось',M,top+60)}
+        pages.push({canvas:pc,ctx:pctx});
+      }
+    }
+  }
+  pages.forEach((pg,i)=>{const g=pg.ctx;g.strokeStyle='rgba(43,33,26,.14)';g.lineWidth=2;g.beginPath();g.moveTo(M,H-110);g.lineTo(W-M,H-110);g.stroke();g.fillStyle=muted;g.font=font(500,20);g.textAlign='left';g.fillText('Лапки · дневник питомца · lapkidoc.ru',M,H-70);g.textAlign='right';g.fillText((i+1)+' / '+pages.length,W-M,H-70);g.textAlign='left'});
+  const images=[];
+  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.88));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
+  return pdfJpegPages(images);
+}
 
 /* --- ДНК-тесты: PDF, справочник пород --- */
 const BREED_DNA_HINTS=[{"name":"LABRADOR RETRIEVER","ru":"лабрадор-ретривер","aliases":["лабрадор","лабрадор ретривер","лабрадор-ретривер","labrador retriever"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=LR","tests":[{"name":"EIC (Exercise Induced Collapse)","optional":false},{"name":"D Locus (Dilute) DNA Test","optional":false},{"name":"Centronuclear Myopathy","optional":true},{"name":"prcd-PRA DNA Test","optional":true}]},{"name":"GOLDEN RETRIEVER","ru":"золотистый ретривер","aliases":["золотистый ретривер","голден ретривер","голден-ретривер","golden retriever"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=GR","tests":[]},{"name":"GERMAN SHEPHERD DOG","ru":"немецкая овчарка","aliases":["немецкая овчарка","german shepherd"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=GS","tests":[{"name":"Degenerative Myelopathy","optional":true}]},{"name":"FRENCH BULLDOG","ru":"французский бульдог","aliases":["французский бульдог","french bulldog"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=FBU","tests":[{"name":"Juvenile Hereditary Cataracts (HSF4-1)","optional":true},{"name":"Cystinuria Type III","optional":true}]},{"name":"YORKSHIRE TERRIER","ru":"йоркширский терьер","aliases":["йоркширский терьер","йорк","yorkshire terrier"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=YT","tests":[]},{"name":"CHIHUAHUA","ru":"чихуахуа","aliases":["чихуахуа","chihuahua"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=CH","tests":[]},{"name":"PUG","ru":"мопс","aliases":["мопс","pug"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PG","tests":[{"name":"Pug Dog Encephalitis","optional":false},{"name":"Pyruvate Kinase Deficiency (PKD)","optional":true}]},{"name":"BEAGLE","ru":"бигль","aliases":["бигль","beagle"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BE","tests":[{"name":"MLS","optional":false},{"name":"Lafora Epilepsy","optional":true},{"name":"FACTOR VII Deficiency","optional":true},{"name":"Neonatal Cerebellar Cortical Degeneration","optional":true}]},{"name":"BORDER COLLIE","ru":"бордер-колли","aliases":["бордер колли","бордер-колли","border collie"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BCO","tests":[{"name":"Collie Eye Anomaly","optional":true}]},{"name":"AUSTRALIAN SHEPHERD","ru":"австралийская овчарка","aliases":["австралийская овчарка","аусси","australian shepherd"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=AS","tests":[{"name":"Collie Eye Anomaly","optional":true},{"name":"Multiple Drug Sensitivity","optional":true}]},{"name":"SIBERIAN HUSKY","ru":"сибирский хаски","aliases":["сибирский хаски","хаски","siberian husky"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=SH","tests":[{"name":"Siberian Husky Polyneuropathy (SHPN1)","optional":false},{"name":"Siberian Husky Shaking Puppy Syndrome (SPS1)","optional":false}]},{"name":"ALASKAN MALAMUTE","ru":"аляскинский маламут","aliases":["аляскинский маламут","маламут","alaskan malamute"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=AM","tests":[{"name":"POLYNEUROPATHY","optional":false}]},{"name":"DOBERMAN PINSCHER","ru":"доберман","aliases":["доберман","доберман-пинчер","doberman"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=DP","tests":[{"name":"von Willebrand's Disease","optional":false}]},{"name":"ROTTWEILER","ru":"ротвейлер","aliases":["ротвейлер","rottweiler"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=RO","tests":[{"name":"Juvenile Laryngeal Paralysis & Polyneuropathy (JLPP)","optional":true}]},{"name":"DACHSHUND","ru":"такса","aliases":["такса","dachshund"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=DH","tests":[]},{"name":"POODLE/TOY","ru":"той-пудель","aliases":["той пудель","той-пудель","минипудель","poodle toy"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PO/TOY","tests":[{"name":"Progressive Retinal Atrophy (PRA)","optional":false}]},{"name":"POODLE/STANDARD","ru":"стандартный пудель","aliases":["стандартный пудель","большой пудель","poodle standard"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=PO/STD","tests":[]},{"name":"WHIPPET","ru":"уиппет","aliases":["уиппет","whippet"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=WP","tests":[]},{"name":"BOXER","ru":"боксер","aliases":["боксер","боксёр","boxer"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=BX","tests":[{"name":"Degenerative Myelopathy","optional":false},{"name":"ARRHYTHMOGENIC RIGHT VENTRICULAR CARDIOMYOPATHY (ARVC) DNA Test","optional":false}]},{"name":"CAVALIER KING CHARLES SPANIEL","ru":"кавалер-кинг-чарльз-спаниель","aliases":["кавалер кинг чарльз спаниель","кавалер-кинг-чарльз-спаниель","кавалер","cavalier king charles spaniel"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=KCS","tests":[]},{"name":"SPANISH WATER DOG","ru":"испанская водяная овчарка","aliases":["испанская водяная овчарка","испанская водяная","испанская водяная собака","spanish water dog","perro de agua español","perro de agua espanol"],"url":"https://ofa.org/chic-programs/browse-by-breed/?breed=SWD","tests":[{"name":"prcd-PRA DNA Test","optional":false},{"name":"Congenital Hypothyroidism with Goiter","optional":false},{"name":"Early Onset PRA (eo-PRA)","optional":false},{"name":"Neuroaxonal Dystrophy (NAD)","optional":true}]}];
@@ -1367,10 +1563,11 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   ${healthLinkCard(p)}
   ${pedigreeCard(p)}
   <div class="card">${kv('Вид',SPECIES[p.species].n)}${kv('Порода',p.breed)}${kv('Пол',p.sex)}${kv('Дата рождения',p.birth?(fmt(p.birth)+(parse(p.birth).getFullYear()===new Date().getFullYear()?' '+new Date().getFullYear():'')):'')}${kv('Возраст',age(p.birth))}
-    ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
+    ${kv('Окрас',p.color)}${kv('Чип',p.chip)}${kv('Клеймо',p.brand||p.tattoo)}${kv('Ветпаспорт',p.passport)}${kv('Корм',p.food)}${kv('Аллергии',p.allergy)}${kv('Ветклиника',p.vet)}
     ${p.vetPhone?`<div class="kv"><span>Телефон ветеринара</span><a href="tel:${esc(p.vetPhone)}"><b>${esc(p.vetPhone)}</b></a></div>`:''}${p.notes?`<div class="note" style="padding-top:8px">${esc(p.notes)}</div>`:''}
     <button class="btn ghost" style="margin-top:12px" onclick="openPetForm('${p.id}')">✏️ Изменить данные и цвет</button></div>
   ${showCard()}
+  ${titlesCard()}
   ${weightCard()}
   <div class="card"><h3>🔔 Напоминания</h3><p class="note">Приложение работает без интернета, но присылать уведомления само не может. Ближайшие дела выгружаются в календарь телефона — напоминания зависят от настроек календаря.</p>
     <label>Время напоминания</label><input type="time" value="${S.remindTime}" onchange="S.remindTime=this.value;save()">
@@ -1462,12 +1659,12 @@ function petFormSheet(){const d=PF;const f=(k,l,t='text',ph='')=>`<label>${l}</l
   <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${d.species===k?'on':''}" onclick="pfSpecies('${k}')"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
   <div class="photopick" role="button" tabindex="0" aria-label="Выбрать фото" onclick="pfKeep();photoTarget='pf';document.getElementById('photoIn').click()">${d.photo?`<img src="${d.photo}">`:'📷<br>Фото'}</div>
   ${f('name','Кличка')}<div class="two"><div>${f('breed','Порода')}</div><div><label>Пол</label><select id="d-sex">${sexOptions(d.species,d.sex).map(x=>`<option ${d.sex===x?'selected':''}>${x}</option>`).join('')}</select></div></div>
-  ${f('birth','Дата рождения','date')}${f('color','Окрас')}<div class="two"><div>${f('chip','Номер чипа')}</div><div>${f('passport','Ветпаспорт №')}</div></div>
+  ${f('birth','Дата рождения','date')}${f('color','Окрас')}<div class="two"><div>${f('chip','Номер чипа')}</div><div>${f('brand','Клеймо','text','Клеймо или татуировка')}</div></div>${f('passport','Ветпаспорт №')}
   ${f('food','Корм','text','марка, сколько грамм')}${f('allergy','Аллергии')}${f('vet','Ветклиника')}${f('vetPhone','Телефон ветеринара','tel')}
   <label>Заметки</label><textarea id="d-notes">${esc(d.notes||'')}</textarea>
   <label>Цвет приложения</label><div class="swatches">${THEMES.map(t=>`<button aria-label="${t[0]}" aria-pressed="${d.theme===t[1]}" class="${d.theme===t[1]?'on':''}" style="background:${t[1]}" onclick="pfKeep();PF.theme='${t[1]}';petFormSheet()"></button>`).join('')}</div>
   <div class="actions"><button class="btn" onclick="savePet()">Сохранить</button></div>`)}
-const PFK=['name','breed','sex','birth','color','chip','passport','food','allergy','vet','vetPhone','notes'];
+const PFK=['name','breed','sex','birth','color','chip','brand','passport','food','allergy','vet','vetPhone','notes'];
 function pfKeep(){if(!document.getElementById('d-name'))return;PFK.forEach(k=>PF[k]=document.getElementById('d-'+k).value.trim())}
 function pfSpecies(k){pfKeep();PF.species=k;PF.sex=sexReset(k,PF.sex);petFormSheet()}
 function savePet(){pfKeep();if(!PF.name){toast('Укажите кличку');return}const i=S.pets.findIndex(x=>x.id===PF.id),oldPets=S.pets.slice(),oldCurrent=S.current;if(i<0)goal('pet_added');if(i>=0)S.pets[i]=PF;else S.pets.push(PF);S.current=PF.id;if(!save()){S.pets=oldPets;S.current=oldCurrent;return;}closeSheet();render();toast('Сохранено 🐾')}
@@ -1569,6 +1766,17 @@ function validateBackup(o){
       }
       p.pedigree=out;
     }
+    if(typeof p.brand!=='string')p.brand=typeof p.tattoo==='string'?p.tattoo:'';
+    if(!Array.isArray(p.titles))p.titles=[];
+    p.titles=p.titles.filter(t=>t&&typeof t==='object'&&!Array.isArray(t)&&typeof t.id==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(t.id)&&typeof t.title==='string'&&t.title.trim()).map(t=>{
+      const out={id:t.id,title:t.title,date:typeof t.date==='string'&&healthDate(t.date)?t.date:'',club:typeof t.club==='string'?t.club:'',note:typeof t.note==='string'?t.note:'',files:[]};
+      if(Array.isArray(t.files))for(const f of t.files){
+        if(!f||typeof f!=='object'||Array.isArray(f)||typeof f.data!=='string'||!imageUriRe.test(f.data))continue;
+        out.files.push({data:f.data,name:typeof f.name==='string'?f.name:'Фото подтверждения'});
+      }
+      if(!out.files.length&&typeof t.photo==='string'&&imageUriRe.test(t.photo))out.files.push({data:t.photo,name:'Фото подтверждения'});
+      return out;
+    });
     if(!p.walks || typeof p.walks!=='object' || Array.isArray(p.walks))p.walks={};
     const legacyThemes={'#006b5d':'#124733','#6b3e26':'#6b3e26','#d9577a':'#a62d53','#2f9e86':'#176b57','#7b61c9':'#6244a3','#3a7fc1':'#235d94','#454a55':'#454a55','#d4901a':'#805500'};
     if(p.theme){p.theme=legacyThemes[p.theme]||p.theme;if(!THEMES.some(t=>t[1]===p.theme))p.theme=THEMES[0][1];}
