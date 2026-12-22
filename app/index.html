@@ -266,6 +266,17 @@ svg.chart{width:100%;height:150px}
 .aw-th{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none}
 .aw-ic{width:46px;height:46px;border-radius:12px;background:var(--soft,#f3ece4);display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
 .aw-big{width:100%;max-height:320px;object-fit:contain;border-radius:14px;background:#f4f1ee;margin-top:4px;cursor:pointer}
+.aw-stage{position:relative;margin-top:4px}
+.aw-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:8px;border-radius:14px;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.aw-track::-webkit-scrollbar{display:none}
+.aw-slide{flex:0 0 100%;min-width:0;margin:0;position:relative;scroll-snap-align:center;scroll-snap-stop:always;border-radius:14px;background:#f4f1ee;overflow:hidden}
+.aw-slide img{display:block;width:100%;max-height:320px;object-fit:contain;margin:0 auto}
+.aw-nav{position:absolute;top:50%;transform:translateY(-50%);width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.92);color:var(--ink);font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(60,30,10,.18);z-index:1}
+.aw-prev{left:6px}.aw-next{right:6px}
+.aw-rm{position:absolute;top:8px;right:8px;background:rgba(255,255,255,.94);color:var(--red,#c0503a);border-radius:999px;padding:5px 10px;font-size:12px;font-weight:700;box-shadow:0 2px 8px rgba(60,30,10,.15)}
+.aw-dots{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.aw-dots button{width:8px;height:8px;border-radius:50%;background:#d8ccc2;padding:0}
+.aw-dots button.on{background:var(--accent);width:20px;border-radius:4px}
 .tk{background:color-mix(in srgb,var(--accent) 6%,white);border-radius:16px;padding:12px 14px;margin-top:12px}
 .tk-h{font-weight:800;font-size:15px;margin-bottom:4px}
 .btn[disabled]{opacity:.38}
@@ -408,6 +419,13 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 .health-sec{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .health-sec h3{margin:0}
 .health-file{max-width:100%;max-height:240px;border-radius:14px;display:block;margin:8px 0;background:#fff}
+.health-files{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+.health-att{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:14px;padding:8px;background:#fff}
+.health-att>a{flex:none;display:block}
+.health-att img{width:54px;height:54px;object-fit:cover;border-radius:10px;display:block;background:#f4f1ee}
+.health-att-ic{width:54px;height:54px;border-radius:10px;background:#f4f1ee;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none}
+.health-att .s{overflow-wrap:anywhere}
+.health-open{font-size:13px;font-weight:650;color:var(--accent);text-decoration:none}
 .health-heat{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0}
 </style>
 <script>function goal(name){if(typeof window.lapkiGoal==="function"){window.lapkiGoal(name);}}</script>
@@ -765,49 +783,55 @@ function healthV(){const p=P();if(healthTab==='heats'&&!isFemaleDog(p))healthTab
   return `<div class="card"><div class="health-head"><div><h2 style="font-size:22px;margin:0 0 4px">🩺 Здоровье · Контроль</h2><div class="note">${esc(p.name)}</div></div><button class="btn small ghost" onclick="tab='home';render();window.scrollTo(0,0)">← На главную</button></div>
     <div class="cats" style="margin-top:12px">${tabs.map(([k,l,n])=>`<button class="${healthTab===k?'on':''}" onclick="healthTab='${k}';render()">${l}${n?' · '+n:''}</button>`).join('')}</div></div>
     <div class="card">${body}</div>`}
-function analysisRow(a){return `<div class="row tap" role="button" tabindex="0" onclick="openAnalysis('${esc(a.id)}')"><div class="ic" style="background:#eaf3ff">🧪</div><div class="grow"><div class="t">${esc(a.title||'Анализ')}</div><div class="s">${fmt(a.date)}${a.clinic?' · '+esc(a.clinic):''}${a.doctor?' · '+esc(a.doctor):''}${a.file?' · 📎':''}</div>${a.result?`<div class="s" style="white-space:pre-wrap">${esc(a.result)}</div>`:''}</div><span class="chev">›</span></div>`}
+function analysisRow(a){const n=healthFiles(a).length;return `<div class="row tap" role="button" tabindex="0" onclick="openAnalysis('${esc(a.id)}')"><div class="ic" style="background:#eaf3ff">🧪</div><div class="grow"><div class="t">${esc(a.title||'Анализ')}</div><div class="s">${fmt(a.date)}${a.clinic?' · '+esc(a.clinic):''}${a.doctor?' · '+esc(a.doctor):''}${n?' · 📎'+(n>1?' '+n:''):''}</div>${a.result?`<div class="s" style="white-space:pre-wrap">${esc(a.result)}</div>`:''}</div><span class="chev">›</span></div>`}
 function diagnosisRow(d){return `<div class="row tap" role="button" tabindex="0" onclick="openDiagnosis('${esc(d.id)}')"><div class="ic" style="background:#fff0e6">📋</div><div class="grow"><div class="t">${esc(d.title||'Диагноз')}</div><div class="s">${fmt(d.date)}${d.doctor?' · '+esc(d.doctor):''}</div>${d.treatment?`<div class="s" style="white-space:pre-wrap">Назначение: ${esc(d.treatment)}</div>`:''}</div><span class="chev">›</span></div>`}
 function heatRow(h){const end=h.end;
   return `<div class="row tap" role="button" tabindex="0" onclick="openHeat('${esc(h.id)}')"><div class="ic" style="background:#fdeaf1">🌸</div><div class="grow"><div class="t">${end?'Течка':'Течка идёт'}</div><div class="s">${fmt(h.start)} — ${end?fmt(end):'продолжается'} · ${heatDayText(heatDays(h))}</div>${h.note?`<div class="s">${esc(h.note)}</div>`:''}</div><span class="chev">›</span></div>`}
 function healthStateBytes(state){try{return new Blob([JSON.stringify(state)]).size}catch(e){return JSON.stringify(state).length*2}}
-function openAnalysis(id){const p=P();const a=id?(Array.isArray(p.analyses)?p.analyses:[]).find(x=>x.id===id):null;HF=a?{...a}:{id:'',date:today(),title:'',clinic:'',doctor:'',result:'',file:'',fileName:''};analysisSheet()}
+function healthFiles(item){if(Array.isArray(item&&item.files))return item.files.filter(f=>f&&typeof f.data==='string'&&f.data);if(item&&typeof item.file==='string'&&item.file)return [{data:item.file,name:item.fileName||'Файл'}];return []}
+function imageToData(file,maxSide,quality){return new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(file);img.onload=()=>{try{const m=maxSide,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',quality))}catch(err){URL.revokeObjectURL(url);rej(err)}};img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('photo'))};img.src=url})}
+function openAnalysis(id){const p=P();const a=id?(Array.isArray(p.analyses)?p.analyses:[]).find(x=>x.id===id):null;HF=a?{...a,files:healthFiles(a).map(f=>({...f}))}:{id:'',date:today(),title:'',clinic:'',doctor:'',result:'',files:[]};analysisSheet()}
 function analysisKeep(){const g=id=>document.getElementById(id);if(!g('ha-date'))return;HF.date=g('ha-date').value;HF.title=g('ha-title').value.trim();HF.clinic=g('ha-clinic').value.trim();HF.doctor=g('ha-doctor').value.trim();HF.result=g('ha-result').value.trim()}
-function analysisSheet(){const f=HF;const img=f.file&&f.file.startsWith('data:image/');
+function analysisSheet(){const f=HF;const files=healthFiles(f);
   sheet(`<h3>🧪 ${f.id?'Анализ':'Новый анализ'}</h3>
     <label>Название анализа</label><input id="ha-title" value="${esc(f.title||'')}" placeholder="Например: Общий анализ крови">
     <div class="two"><div><label>Дата</label><input type="date" id="ha-date" value="${f.date||''}" max="${today()}"></div><div><label>Клиника</label><input id="ha-clinic" value="${esc(f.clinic||'')}" placeholder="Название клиники"></div></div>
     <label>Врач</label><input id="ha-doctor" value="${esc(f.doctor||'')}" placeholder="Фамилия и имя">
     <label>Результат или комментарий</label><textarea id="ha-result" placeholder="Показатели, выводы, что сказал врач…">${esc(f.result||'')}</textarea>
-    <label>Фото или PDF</label>
-    ${f.file?`${img?`<img class="health-file" src="${f.file}" alt="">`:''}<div class="s" style="margin:6px 0">📎 ${esc(f.fileName||'Файл')}</div><div class="actions"><a class="btn sec" href="${f.file}" target="_blank" rel="noopener" download="${esc(f.fileName||'analiz')}">Открыть файл</a><button class="btn ghost" onclick="healthRemoveFile()">Убрать файл</button></div>`:`<button class="btn ghost" onclick="healthPickFile()">📎 Прикрепить фото или PDF</button><p class="note">Фото сжимается автоматически, PDF — до 1 МБ.</p>`}
+    <label>Фото или PDF${files.length?' · '+files.length:''}</label>
+    ${files.length?`<div class="health-files">${files.map((file,i)=>{const img=file.data.startsWith('data:image/');return `<div class="health-att">${img?`<a href="${file.data}" target="_blank" rel="noopener" aria-label="Открыть ${esc(file.name||'фото')}"><img src="${file.data}" alt=""></a>`:'<div class="health-att-ic" aria-hidden="true">📄</div>'}<div class="grow"><div class="s" style="margin:0">${esc(file.name||'Файл')}</div><a class="health-open" href="${file.data}" target="_blank" rel="noopener" download="${esc(file.name||'analiz')}">Открыть</a></div><button class="btn ghost small" onclick="healthRemoveFile(${i})">Убрать</button></div>`}).join('')}</div>`:''}
+    <button class="btn ghost" style="margin-top:${files.length?'8px':'4px'}" onclick="healthPickFile()">📎 ${files.length?'Добавить ещё':'Прикрепить фото или PDF'}</button><p class="note">Можно несколько файлов. Фото сжимается автоматически, PDF — до 1 МБ.</p>
     <div class="actions">${f.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delAnalysis()">Удалить</button>`:''}<button class="btn" onclick="saveAnalysis()">Сохранить</button></div>`)}
-function healthRemoveFile(){analysisKeep();HF.file='';HF.fileName='';analysisSheet()}
+function healthRemoveFile(i){analysisKeep();if(!HF)return;const files=healthFiles(HF).slice();if(Number.isInteger(i))files.splice(i,1);else files.length=0;HF.files=files;analysisSheet()}
 function healthPickFile(){analysisKeep();if(!HF)return;
   const old=document.getElementById('healthFileIn');if(old)old.remove();
-  const inp=document.createElement('input');inp.type='file';inp.id='healthFileIn';inp.accept='image/*,application/pdf';inp.hidden=true;document.body.appendChild(inp);
-  inp.onchange=async e=>{const f=e.target.files[0];inp.remove();if(!f||!HF)return;
-    if(f.size>2*1024*1024){toast('Файл больше 2 МБ — выберите файл меньше');return}
-    try{
-      if(f.type.startsWith('image/')){
-        const data=await new Promise((res,rej)=>{const img=new Image(),url=URL.createObjectURL(f);
-          img.onload=()=>{try{const m=1200,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(img.width*k));c.height=Math.max(1,Math.round(img.height*k));c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);res(c.toDataURL('image/jpeg',.72))}catch(err){URL.revokeObjectURL(url);rej(err)}};
-          img.onerror=()=>{URL.revokeObjectURL(url);rej(Error('photo'))};img.src=url});
-        HF.file=data;HF.fileName=f.name||'analysis.jpg';
-      }else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
-        if(f.size>1024*1024){toast('PDF — не больше 1 МБ');return}
-        const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result));rd.onerror=()=>rej(Error('read'));rd.readAsDataURL(f)});
-        if(!data.startsWith('data:application/pdf')){toast('Не удалось прочитать PDF');return}
-        HF.file=data;HF.fileName=f.name||'analysis.pdf';
-      }else{toast('Можно прикрепить фото или PDF');return}
-      if(HF&&document.getElementById('mask').classList.contains('open')&&document.getElementById('ha-date'))analysisSheet();
-    }catch(err){toast('Не удалось прикрепить файл')}
+  const inp=document.createElement('input');inp.type='file';inp.id='healthFileIn';inp.accept='image/*,application/pdf';inp.multiple=true;inp.hidden=true;document.body.appendChild(inp);
+  inp.onchange=async e=>{const picked=Array.from(e.target.files||[]);inp.remove();if(!picked.length||!HF)return;
+    const files=healthFiles(HF).map(f=>({...f}));
+    for(const f of picked){
+      if(f.size>2*1024*1024){toast('Файл «'+f.name+'» больше 2 МБ — пропущен');continue}
+      try{
+        if(f.type.startsWith('image/')){
+          const data=await imageToData(f,1200,.72);
+          files.push({data,name:f.name||'analysis.jpg'});
+        }else if(f.type==='application/pdf'||/\.pdf$/i.test(f.name)){
+          if(f.size>1024*1024){toast('PDF «'+f.name+'» больше 1 МБ — пропущен');continue}
+          const data=await new Promise((res,rej)=>{const rd=new FileReader();rd.onload=()=>res(String(rd.result));rd.onerror=()=>rej(Error('read'));rd.readAsDataURL(f)});
+          if(!data.startsWith('data:application/pdf')){toast('Не удалось прочитать PDF «'+f.name+'»');continue}
+          files.push({data,name:f.name||'analysis.pdf'});
+        }else{toast('«'+f.name+'»: можно прикрепить только фото или PDF');continue}
+      }catch(err){toast('Не удалось прикрепить «'+f.name+'»')}
+    }
+    if(!HF)return;HF.files=files;
+    if(document.getElementById('mask').classList.contains('open')&&document.getElementById('ha-date'))analysisSheet();
   };
   inp.click()}
 function saveAnalysis(){const p=P();analysisKeep();if(!HF.title){toast('Напишите название анализа');return}if(!HF.date){toast('Укажите дату');return}if(HF.date>today()){toast('Дата анализа не может быть в будущем');return}
-  const item={id:HF.id||uid(),date:HF.date,title:HF.title,clinic:HF.clinic,doctor:HF.doctor,result:HF.result,file:HF.file||'',fileName:HF.fileName||''};
+  const files=healthFiles(HF).map(f=>({data:f.data,name:f.name||'Файл'}));
+  const item={id:HF.id||uid(),date:HF.date,title:HF.title,clinic:HF.clinic,doctor:HF.doctor,result:HF.result,files};
   const had=Array.isArray(p.analyses),prev=had?JSON.parse(JSON.stringify(p.analyses)):[];const arr=had?p.analyses:[];const i=arr.findIndex(x=>x.id===item.id);
   p.analyses=i>=0?arr.map((x,j)=>j===i?item:x):[...arr,item];
-  if(item.file&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.analyses=prev;else delete p.analyses;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старый файл или выберите файл меньше.');return}
+  if(files.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){if(had)p.analyses=prev;else delete p.analyses;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старый файл или выберите файл меньше.');return}
   if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}
   HF=null;closeSheet();render();toast(i>=0?'Анализ обновлён':'Анализ сохранён')}
 function delAnalysis(){if(!HF||!HF.id)return;if(!confirm('Удалить этот анализ?'))return;const p=P();const had=Array.isArray(p.analyses),prev=had?JSON.parse(JSON.stringify(p.analyses)):[];p.analyses=(had?p.analyses:[]).filter(x=>x.id!==HF.id);if(!save()){if(had)p.analyses=prev;else delete p.analyses;return}HF=null;closeSheet();render();toast('Анализ удалён')}
@@ -848,42 +872,168 @@ function delHeat(){if(!isFemaleDog(P())||!HF||!HF.id)return;if(!confirm('Уда�
 const SHOW_ST=[['yes','Участвуем'],['want','Хотим попробовать'],['no','Не участвуем']];
 const SHOW_INT={dog:[['shows','🏆 Выставки'],['train','🎓 Дрессировка'],['sport','🥏 Спорт: аджилити, фрисби'],['photo','📸 Фотосессии'],['travel','✈️ Путешествия'],['friendly','☕ Дог-френдли места'],['breed','🐾 Разведение']],
   cat:[['shows','🏆 Выставки'],['photo','📸 Фотосессии'],['travel','✈️ Путешествия'],['games','🧶 Игры и игрушки'],['groom','✂️ Груминг'],['breed','🐾 Разведение']]};
-const AW_HINT={dog:['ЛПП — лучший представитель породы','CAC','CACIB','Юный чемпион России','Чемпион России','Лучший щенок','Лучший беби'],
-  cat:['Best in Show','Номинация','CAC','CACIB','Чемпион','Интерчемпион','Лучший котёнок']};
+const AW_CLASS={dog:['Бэби','Щенки','Юниоры','Промежуточный','Открытый','Рабочий','Чемпионы','Ветераны'],
+  cat:['Котята','Юниоры','Открытый','Чемпионы','Ветераны']};
+const AW_CLASS_RANK={'бэби':0,'беби':0,'baby':0,'щенки':1,'щенок':1,'щенка':1,'щенята':1,'puppy':1,'котята':1,'котенок':1,'kitten':1,
+  'юниоры':2,'юниор':2,'юниорки':2,'junior':2,'juniors':2,'промежуточный':3,'промежуточная':3,'intermediate':3,
+  'открытый':4,'открытая':4,'open':4,'рабочий':5,'рабочая':5,'working':5,'чемпионы':6,'чемпион':6,'champion':6,'champions':6,
+  'ветераны':7,'ветеран':7,'veteran':7,'veterans':7};
+function awClassRank(a){const v=String(a&&a.title||'').trim().toLowerCase().replace(/ё/g,'е').replace(/^класс\s+/,'');return Object.hasOwn(AW_CLASS_RANK,v)?AW_CLASS_RANK[v]:Infinity}
+function awSorted(awards){const list=[...awards].sort((a,b)=>(b.date||'').localeCompare(a.date||''));if(!list.some(a=>Number.isFinite(awClassRank(a))))return list;return list.sort((a,b)=>{const ra=awClassRank(a),rb=awClassRank(b);if(ra!==rb)return ra-rb;return (b.date||'').localeCompare(a.date||'')})}
 function shSp(){return P().species}
 function shData(){const h=P();if(!h.show)h.show={st:'',ints:[],awards:[]};h.show.ints=h.show.ints||[];h.show.awards=h.show.awards||[];return h.show}
 function shRender(){const y=window.scrollY;render();window.scrollTo(0,y)}
 function setShowSt(k){const s=shData();const prev=s.st;s.st=s.st===k?'':k;if(!save()){s.st=prev;return}shRender()}
 function toggleShowInt(k){const s=shData();const prev=s.ints;s.ints=s.ints.includes(k)?s.ints.filter(x=>x!==k):[...s.ints,k];if(!save()){s.ints=prev;return}shRender()}
-function showCard(){const s=shData(),sp=shSp();const aw=[...s.awards].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+function showCard(){const s=shData(),sp=shSp();const aw=awSorted(s.awards);
   return `<div class="card shw"><h3>Выставки и награды</h3>
     <label>Участвуете в выставках?</label><div class="cats">${SHOW_ST.map(([k,l])=>`<button class="${s.st===k?'on':''}" onclick="setShowSt('${k}')">${l}</button>`).join('')}</div>
     ${s.st!=='no'?`<label style="margin-top:14px">Награды и титулы</label>
-    ${aw.length?aw.map(a=>`<div class="row tap" onclick="openAward('${a.id}')">${a.photo?`<img class="aw-th" src="${a.photo}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',a.event].filter(Boolean).map(esc).join(' · ')}</div></div><span class="chev">›</span></div>`).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом — фото сохранится здесь.</div>`}
+    ${aw.length?aw.map(a=>{const ph=awPhotos(a);return `<div class="row tap" onclick="openAward('${a.id}')">${ph.length?`<img class="aw-th" src="${ph[0]}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',(a.city||a.event)].filter(Boolean).map(esc).join(' · ')}${ph.length>1?' · 📷 '+ph.length:''}</div></div><span class="chev">›</span></div>`}).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом и описание — фото сохранятся здесь.</div>`}
     <button class="btn sec" style="margin-top:10px" onclick="openAward()">＋ Добавить награду</button>`:''}
+    <button class="btn sec" style="margin-top:10px" onclick="shareAchievements()">📄 Поделиться достижениями</button>
     <label style="margin-top:14px">Что ${sp==='cat'?'вам и кошке':'вам и собаке'} интересно</label>
     <div class="cats">${(SHOW_INT[sp]||SHOW_INT.dog).map(([k,l])=>`<button class="${s.ints.includes(k)?'on':''}" onclick="toggleShowInt('${k}')">${l}</button>`).join('')}</div>
     <p class="note" style="margin-top:8px">По интересам будем подбирать новости и мероприятия.</p></div>`}
 let AWD=null;
-function openAward(id){const s=shData();const a=id?s.awards.find(x=>x.id===id):null;AWD=a?{...a}:{id:'',date:today(),title:'',event:'',note:'',photo:''};awSheet()}
-function awKeep(){const g=k=>document.getElementById('aw-'+k);if(!g('title'))return;['date','title','event','note'].forEach(k=>AWD[k]=g(k).value.trim())}
-function awSheet(){const sp=shSp();
+function awPhotos(a){if(Array.isArray(a&&a.photos))return a.photos.filter(x=>typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(x));if(a&&typeof a.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(a.photo))return [a.photo];return []}
+function openAward(id){const s=shData();const a=id?s.awards.find(x=>x.id===id):null;AWD=a?{...a,date:a.date||'',title:a.title||'',city:typeof a.city==='string'?a.city:(a.event||''),note:a.note||'',photos:awPhotos(a),photoIdx:0}:{id:'',date:today(),title:'',city:'',note:'',photos:[],photoIdx:0};delete AWD.photo;delete AWD.event;awSheet()}
+function awKeep(){const g=k=>document.getElementById('aw-'+k);if(!g('title'))return;AWD.date=g('date').value;AWD.title=g('title').value.trim();AWD.city=g('city').value.trim();AWD.note=g('note').value.trim()}
+function awSheet(){const sp=shSp();const photos=awPhotos(AWD),n=photos.length;const cur=Math.min(Math.max(0,AWD.photoIdx||0),Math.max(0,n-1));AWD.photoIdx=cur;
   sheet(`<h3>${AWD.id?'Награда':'Новая награда'}</h3>
-    <label>Награда или титул</label><input id="aw-title" list="aw-hints" value="${esc(AWD.title)}" placeholder="${sp==='cat'?'Best in Show':'ЛПП, CAC, Юный чемпион…'}"><datalist id="aw-hints">${(AW_HINT[sp]||AW_HINT.dog).map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
-    <div class="two"><div><label>Дата</label><input type="date" id="aw-date" value="${AWD.date||''}" max="${today()}"></div><div><label>Выставка</label><input id="aw-event" value="${esc(AWD.event)}" placeholder="«Евразия 2026»"></div></div>
-    <label>Заметка</label><input id="aw-note" value="${esc(AWD.note)}" placeholder="Судья, оценка, город…">
-    <label>Фото диплома</label>${AWD.photo?`<img class="aw-big" src="${AWD.photo}" alt="" onclick="awPickPhoto()">`:`<button class="btn ghost" onclick="awPickPhoto()">📷 Добавить фото</button>`}
-    <div class="actions">${AWD.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delAward()">Удалить</button>`:''}<button class="btn" onclick="saveAward()">Сохранить</button></div>`)}
-function awPickPhoto(){awKeep();let i=document.getElementById('awPhotoIn');
-  if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.id='awPhotoIn';i.hidden=true;document.body.appendChild(i);
-    i.onchange=e=>{const f=e.target.files[0];if(!f)return;const img=new Image();const url=URL.createObjectURL(f);
-      img.onload=()=>{const m=1000,k=Math.min(1,m/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
-        c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);AWD.photo=c.toDataURL('image/jpeg',.72);awSheet()};img.src=url;e.target.value=''}}
+    <label>Класс</label><input id="aw-title" list="aw-hints" value="${esc(AWD.title)}" placeholder="${sp==='cat'?'Котята, юниоры, открытый…':'Бэби, щенки, юниоры…'}"><datalist id="aw-hints">${(AW_CLASS[sp]||AW_CLASS.dog).map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
+    <div class="two"><div><label>Дата</label><input type="date" id="aw-date" value="${AWD.date||''}" max="${today()}"></div><div><label>Город</label><input id="aw-city" value="${esc(AWD.city)}" placeholder="Москва"></div></div>
+    <label>Заметка</label><input id="aw-note" value="${esc(AWD.note)}" placeholder="Судья, оценка…">
+    <label>Диплом и описание${n?' · '+n:''}</label>
+    ${n?`<div class="aw-stage"><div class="aw-track" id="aw-track" onscroll="awCarouselScroll(this)">${photos.map((p,i)=>`<figure class="aw-slide"><img src="${p}" alt="Фото ${i+1}"><button type="button" class="aw-rm" onclick="awRemovePhoto(${i})" aria-label="Убрать фото ${i+1}">Убрать</button></figure>`).join('')}</div>${n>1?`<button type="button" class="aw-nav aw-prev" onclick="awStep(-1)" aria-label="Предыдущее фото">‹</button><button type="button" class="aw-nav aw-next" onclick="awStep(1)" aria-label="Следующее фото">›</button>`:''}</div>${n>1?`<div class="aw-dots" id="aw-dots">${photos.map((_,i)=>`<button type="button" aria-label="Фото ${i+1}" class="${i===cur?'on':''}" onclick="awSlideTo(${i})"></button>`).join('')}</div>`:''}<button class="btn ghost" style="margin-top:10px" onclick="awPickPhoto()">＋ Добавить фото</button><p class="note">Можно прикрепить фото диплома и фото с описанием. Листайте свайпом или стрелками.</p>`:`<button class="btn ghost" onclick="awPickPhoto()">📷 Добавить фото</button><p class="note">Добавьте фото диплома и описания — можно несколько файлов сразу.</p>`}
+    <div class="actions">${AWD.id?`<button class="btn ghost" style="color:var(--red,#c0503a)" onclick="delAward()">Удалить</button>`:''}<button class="btn" onclick="saveAward()">Сохранить</button></div>`);
+  const tr=document.getElementById('aw-track');if(tr&&cur>0){const sl=tr.children[cur];if(sl)tr.scrollLeft=sl.offsetLeft}}
+function awCarouselScroll(t){const n=awPhotos(AWD).length;if(n<2)return;let best=0,bd=Infinity;for(let i=0;i<t.children.length;i++){const d=Math.abs(t.children[i].offsetLeft-t.scrollLeft);if(d<bd){bd=d;best=i}}if(best!==AWD.photoIdx){AWD.photoIdx=best;document.querySelectorAll('#aw-dots button').forEach((b,j)=>b.classList.toggle('on',j===best))}}
+function awSlideTo(i){const p=awPhotos(AWD),t=document.getElementById('aw-track');if(!t||!p.length)return;i=Math.max(0,Math.min(p.length-1,i));AWD.photoIdx=i;const s=t.children[i];if(s)t.scrollTo({left:s.offsetLeft,behavior:'smooth'});document.querySelectorAll('#aw-dots button').forEach((b,j)=>b.classList.toggle('on',j===i))}
+function awStep(d){awSlideTo((AWD.photoIdx||0)+d)}
+function awRemovePhoto(i){if(!confirm('Убрать это фото из награды?'))return;awKeep();const p=awPhotos(AWD).slice();if(i<0||i>=p.length)return;p.splice(i,1);AWD.photos=p;AWD.photoIdx=Math.max(0,Math.min(AWD.photoIdx||0,p.length-1));awSheet()}
+function awPickPhoto(){awKeep();if(!AWD)return;let i=document.getElementById('awPhotoIn');
+  if(!i){i=document.createElement('input');i.type='file';i.accept='image/*';i.multiple=true;i.id='awPhotoIn';i.hidden=true;document.body.appendChild(i);
+    i.onchange=async e=>{const files=Array.from(e.target.files||[]);e.target.value='';if(!files.length||!AWD)return;const photos=awPhotos(AWD).slice();let added=0;
+      for(const f of files){if(!f.type.startsWith('image/')){toast('«'+f.name+'»: можно прикрепить только фото');continue}try{photos.push(await imageToData(f,1000,.72));added++}catch(err){toast('Не удалось добавить «'+f.name+'»')}}
+      if(!added)return;AWD.photos=photos;AWD.photoIdx=photos.length-1;awSheet()}}
   i.click()}
-function saveAward(){awKeep();if(!AWD.title){toast('Напишите награду или титул');return}const s=shData();const prev=JSON.parse(JSON.stringify(s.awards));
-  if(AWD.id){const i=s.awards.findIndex(x=>x.id===AWD.id);if(i<0){toast('Награда не найдена');return}s.awards[i]={...AWD}}else{AWD.id=uid();s.awards.push({...AWD})}
+function saveAward(){awKeep();if(!AWD.title){toast('Укажите класс');return}const s=shData();const prev=JSON.parse(JSON.stringify(s.awards));
+  const item={id:AWD.id||uid(),date:AWD.date||'',title:AWD.title,city:(AWD.city||'').trim(),note:(AWD.note||'').trim(),photos:awPhotos(AWD).slice()};
+  if(AWD.id){const i=s.awards.findIndex(x=>x.id===AWD.id);if(i<0){toast('Награда не найдена');return}s.awards[i]=item}else s.awards.push(item);
+  if(item.photos.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){s.awards=prev;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старое фото или выберите фото меньше.');return}
   if(!save()){s.awards=prev;return}closeSheet();shRender();toast('Награда сохранена 🏆')}
 function delAward(){if(!confirm('Удалить эту награду?'))return;const s=shData();const prev=s.awards;s.awards=s.awards.filter(x=>x.id!==AWD.id);if(!save()){s.awards=prev;return}closeSheet();shRender()}
+
+/* --- PDF «Достижения» --- */
+const PDF_W=1240,PDF_H=1754;
+function pdfRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+function pdfPaw(ctx,x,y,s,color){ctx.save();ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+s*.5,y+s*.64,s*.30,s*.25,0,0,Math.PI*2);ctx.fill();[[.17,.43,.11,.15,-.32],[.38,.25,.12,.16,-.08],[.62,.25,.12,.16,.08],[.83,.43,.11,.15,.32]].forEach(([cx,cy,rx,ry,rot])=>{ctx.beginPath();ctx.ellipse(x+s*cx,y+s*cy,s*rx,s*ry,rot,0,Math.PI*2);ctx.fill()});ctx.restore()}
+function pdfLines(ctx,text,maxWidth){const out=[];for(const para of String(text||'').split(/\n/)){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=maxWidth||!line)line=test;else{out.push(line);line=word}}if(line)out.push(line)}return out.length?out:['']}
+function pdfLoadImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
+function pdfDateText(s){if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()}
+function pdfJpegPages(images){
+  const enc=new TextEncoder(),chunks=[],off={};let len=0;
+  const str=t=>{const b=enc.encode(t);chunks.push(b);len+=b.length};
+  const bytes=b=>{chunks.push(b);len+=b.length};
+  const obj=(id,body)=>{off[id]=len;str(id+' 0 obj\n'+body+'\nendobj\n')};
+  str('%PDF-1.4\n');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  const kids=images.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+  obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${images.length} >>`);
+  images.forEach((im,i)=>{
+    const pageId=3+i*3,imgId=pageId+1,contId=pageId+2;
+    obj(pageId,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595.28 841.89] /Resources << /XObject << /Im0 ${imgId} 0 R >> >> /Contents ${contId} 0 R >>`);
+    off[imgId]=len;
+    str(imgId+' 0 obj\n<< /Type /XObject /Subtype /Image /Width '+im.w+' /Height '+im.h+' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length '+im.bytes.length+' >>\nstream\n');
+    bytes(im.bytes);
+    str('\nendstream\nendobj\n');
+    const content='q 595.28 0 0 841.89 0 0 cm /Im0 Do Q';
+    obj(contId,`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+  });
+  const count=2+images.length*3,xrefStart=len;
+  let xref='xref\n0 '+(count+1)+'\n0000000000 65535 f \n';
+  for(let id=1;id<=count;id++)xref+=String(off[id]).padStart(10,'0')+' 00000 n \n';
+  xref+='trailer\n<< /Size '+(count+1)+' /Root 1 0 R >>\nstartxref\n'+xrefStart+'\n%%EOF\n';
+  str(xref);
+  return new Blob(chunks,{type:'application/pdf'});
+}
+async function makeAchievementsPdf(pet){
+  if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
+  const theme=/^#[0-9a-f]{6}$/i.test(pet.theme||'')?pet.theme:THEMES[0][1];
+  const awards=awSorted(shData().awards),ink='#2b211a',muted='#7d6f64',paper='#fbf7f2',M=90,W=PDF_W,H=PDF_H,bottom=H-150;
+  const font=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const pages=[];
+  const newPage=async continuation=>{
+    const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
+    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
+    if(continuation){
+      ctx.fillStyle=theme;ctx.fillRect(0,0,W,120);
+      pdfPaw(ctx,M,32,54,'#fff');
+      ctx.fillStyle='#fff';ctx.font=font(800,40);ctx.fillText('Лапки',M+72,72);
+      ctx.font=font(600,24);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Достижения · '+(pet.name||'питомец'),M+72,104);
+      return {canvas:c,ctx,listY:275};
+    }
+    ctx.fillStyle=theme;ctx.fillRect(0,0,W,210);
+    pdfPaw(ctx,M,54,92,'#fff');
+    ctx.fillStyle='#fff';ctx.font=font(800,72);ctx.fillText('Лапки',M+116,124);
+    ctx.font=font(600,26);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Дневник питомца',M+118,166);
+    ctx.font=font(700,28);ctx.fillStyle='rgba(255,255,255,.9)';ctx.textAlign='right';ctx.fillText('Достижения',W-M,124);ctx.textAlign='left';
+    const fx=M,fy=260,fw=430,fh=520;
+    ctx.fillStyle='#fff';pdfRoundRect(ctx,fx,fy,fw,fh,32);ctx.fill();ctx.strokeStyle='rgba(43,33,26,.12)';ctx.lineWidth=2;ctx.stroke();
+    if(pet.photo){
+      try{const im=await pdfLoadImage(pet.photo);const pad=24,k=Math.min((fw-pad*2)/im.width,(fh-pad*2)/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh)}catch(e){}
+    }else{ctx.save();ctx.globalAlpha=.16;pdfPaw(ctx,fx+fw/2-80,fy+fh/2-90,160,theme);ctx.restore()}
+    const tx=590;let ty=330;
+    ctx.fillStyle=ink;let nameSize=56;ctx.font=font(800,nameSize);
+    while(ctx.measureText(pet.name||'Питомец').width>W-M-tx&&nameSize>34){nameSize-=2;ctx.font=font(800,nameSize)}
+    ctx.fillText(pet.name||'Питомец',tx,ty);
+    const rows=[['Порода',pet.breed||'—'],['Пол',pet.sex||'—'],['Дата рождения',pet.birth?pdfDateText(pet.birth):'—'],['Возраст',pet.birth?age(pet.birth):'—']];
+    let ry=ty+82;
+    rows.forEach(([lab,val])=>{ctx.fillStyle=muted;ctx.font=font(600,22);ctx.fillText(lab,tx,ry);ctx.fillStyle=ink;let vs=32;ctx.font=font(600,vs);while(ctx.measureText(val).width>W-M-tx&&vs>22){vs-=2;ctx.font=font(600,vs)}ctx.fillText(val,tx,ry+38);ry+=100});
+    ctx.fillStyle=ink;ctx.font=font(800,38);ctx.fillText('Достижения и награды',M,860);
+    ctx.strokeStyle=theme;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M,882);ctx.lineTo(M+110,882);ctx.stroke();
+    return {canvas:c,ctx,listY:940};
+  };
+  let page=await newPage(false);let y=page.listY;
+  if(!awards.length){const ctx=page.ctx;ctx.fillStyle=muted;ctx.font=font(600,28);ctx.fillText('Достижения пока не добавлены',M+4,y+20)}
+  for(const a of awards){
+    const ctx=page.ctx;
+    const title=String(a.title||'Класс не указан'),city=String(a.city||a.event||'').trim(),note=String(a.note||'').trim();
+    ctx.font=font(500,24);let noteLines=note?pdfLines(ctx,note,W-M*2-40):[];
+    if(noteLines.length>5){noteLines=noteLines.slice(0,5);noteLines[4]+='…'}
+    const blockH=44+(city?34:0)+noteLines.length*34+26;
+    if(y+blockH>bottom&&y>page.listY){pages.push(page);page=await newPage(true);y=page.listY}
+    const ctx2=page.ctx,tx=M+34,dateText=pdfDateText(a.date||'');
+    ctx2.fillStyle=theme;ctx2.beginPath();ctx2.arc(M+9,y+18,7,0,Math.PI*2);ctx2.fill();
+    let dateW=0;
+    if(dateText){ctx2.font=font(600,23);ctx2.fillStyle=muted;ctx2.textAlign='right';ctx2.fillText(dateText,W-M,y+26);dateW=ctx2.measureText(dateText).width;ctx2.textAlign='left'}
+    const maxTitle=Math.max(120,W-M-tx-(dateW?dateW+30:0));let titleSize=30;ctx2.font=font(700,titleSize);
+    while(ctx2.measureText(title).width>maxTitle&&titleSize>18){titleSize-=2;ctx2.font=font(700,titleSize)}
+    ctx2.fillStyle=ink;ctx2.fillText(title,tx,y+26);
+    let yy=y+26;
+    if(city){yy+=38;ctx2.fillStyle=muted;let cs=24;ctx2.font=font(500,cs);while(ctx2.measureText(city).width>W-M-tx&&cs>18){cs-=2;ctx2.font=font(500,cs)}ctx2.fillText(city,tx,yy)}
+    ctx2.font=font(500,24);ctx2.fillStyle='#54473e';
+    noteLines.forEach(line=>{yy+=34;ctx2.fillText(line,tx,yy)});
+    y+=blockH;
+  }
+  pages.push(page);
+  pages.forEach((pg,i)=>{const ctx=pg.ctx;ctx.strokeStyle='rgba(43,33,26,.14)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,H-120);ctx.lineTo(W-M,H-120);ctx.stroke();ctx.fillStyle=muted;ctx.font=font(500,22);ctx.textAlign='left';ctx.fillText('Лапки · дневник питомца · lapkidoc.ru',M,H-76);ctx.textAlign='right';ctx.fillText((i+1)+' / '+pages.length,W-M,H-76);ctx.textAlign='left'});
+  const images=[];
+  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.88));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
+  return pdfJpegPages(images);
+}
+async function shareAchievements(){
+  if(window.__pdfBusy)return;window.__pdfBusy=true;
+  try{
+    const p=P();if(!p)return;
+    toast('Готовим PDF…');
+    const blob=await makeAchievementsPdf(p);
+    const safe=(p.name||'питомец').replace(/[\\/:*?"<>|]+/g,' ').trim()||'питомец';
+    await shareFile(safe+'-достижения.pdf',blob,'application/pdf');
+  }catch(e){toast('Не получилось сформировать PDF')}
+  finally{window.__pdfBusy=false}
+}
 
 /* --- Профиль питомца --- */
 function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span><b style="text-align:right">${esc(v)}</b></div>`:'';
@@ -1031,10 +1181,23 @@ function validateBackup(o){
     const healthDate=s=>typeof s==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(s);
     const healthId=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,80}$/.test(s);
     const healthText=(row,keys)=>{for(const k of keys)if(row[k]!==undefined&&typeof row[k]!=='string')throw Error('health')};
+    const dataUriRe=/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[a-zA-Z0-9+/=]+$/;
+    const imageUriRe=/^data:image\/(jpeg|png|webp);base64,[a-zA-Z0-9+/=]+$/;
     for(const row of p.analyses){
       if(!row||!healthId(row.id)||!healthDate(row.date))throw Error('health');
       healthText(row,['title','clinic','doctor','result','fileName']);
-      if(row.file && (typeof row.file!=='string' || !/^data:(image\/(jpeg|png|webp)|application\/pdf);base64,[a-zA-Z0-9+/=]+$/.test(row.file)))throw Error('health');
+      if(row.file!==undefined){
+        if(row.file && (typeof row.file!=='string' || !dataUriRe.test(row.file)))throw Error('health');
+        if(row.file && !(Array.isArray(row.files)&&row.files.length))row.files=[{data:row.file,name:(typeof row.fileName==='string'&&row.fileName)||'Файл'}];
+        delete row.file;delete row.fileName;
+      }
+      if(row.files!==undefined){
+        if(!Array.isArray(row.files))throw Error('health');
+        for(const f of row.files){
+          if(!f||typeof f!=='object'||Array.isArray(f)||typeof f.data!=='string'||!dataUriRe.test(f.data))throw Error('health');
+          if(f.name!==undefined&&typeof f.name!=='string')throw Error('health');
+        }
+      }
     }
     for(const row of p.diagnoses){
       if(!row||!healthId(row.id)||!healthDate(row.date))throw Error('health');
@@ -1043,6 +1206,22 @@ function validateBackup(o){
     for(const row of p.heats){
       if(!row||!healthId(row.id)||!healthDate(row.start)||(row.end && !healthDate(row.end))||(row.end && row.end<row.start))throw Error('health');
       healthText(row,['note']);
+    }
+    if(p.show!==undefined){
+      if(!p.show||typeof p.show!=='object'||Array.isArray(p.show))p.show={st:'',ints:[],awards:[]};
+      const sh=p.show;
+      if(typeof sh.st!=='string')sh.st='';
+      sh.ints=Array.isArray(sh.ints)?sh.ints.filter(x=>typeof x==='string'):[];
+      sh.awards=Array.isArray(sh.awards)?sh.awards.filter(a=>a&&typeof a==='object'&&!Array.isArray(a)).map(a=>{
+        const out={...a},photos=[];
+        if(Array.isArray(out.photos))for(const ph of out.photos)if(typeof ph==='string'&&imageUriRe.test(ph))photos.push(ph);
+        if(!photos.length&&typeof out.photo==='string'&&imageUriRe.test(out.photo))photos.push(out.photo);
+        out.photos=photos;
+        if(!out.city&&typeof out.event==='string')out.city=out.event;
+        for(const k of ['title','city','event','note'])if(out[k]!==undefined&&typeof out[k]!=='string')out[k]='';
+        delete out.photo;delete out.event;delete out.photoIdx;
+        return out;
+      }):[];
     }
     if(!p.walks || typeof p.walks!=='object' || Array.isArray(p.walks))p.walks={};
     const legacyThemes={'#006b5d':'#124733','#6b3e26':'#6b3e26','#d9577a':'#a62d53','#2f9e86':'#176b57','#7b61c9':'#6244a3','#3a7fc1':'#235d94','#454a55':'#454a55','#d4901a':'#805500'};
