@@ -338,7 +338,7 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 <script src="/assets/consent.js?v=20261221" defer></script>
 </head>
 <body>
-<header><div class="app-brand"><a href="https://leokravec69.github.io/lapkidoc">ЛАПКИ</a><small>Дневник питомца</small></div><div class="pets" id="pets"></div></header>
+<header><div class="app-brand"><a href="https://lapkidoc.ru/">ЛАПКИ</a><small>Дневник питомца</small></div><div class="pets" id="pets"></div></header>
 <div id="storage-warning" role="alert" hidden><div id="storage-message"></div><button type="button" onclick="backup()">Скачать текущий дневник</button><button type="button" onclick="recoverRaw()">Скачать исходные данные</button><button type="button" onclick="document.getElementById('fileIn').click()">Загрузить копию</button></div>
 <main id="view"></main>
 <nav>
@@ -523,7 +523,7 @@ function onbV(){
     <div class="feat"><div><b>💉</b>Прививки и обработки по графику</div><div><b>📅</b>Календарь событий</div><div><b>🔔</b>Напоминания в календаре телефона</div><div><b>⚖️</b>Вес, прогулки, заметки</div></div>
     ${installBanner()}
     <button class="btn" onclick="OB={step:1,pet:newPet()};render()">Добавить питомца</button>
-    <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button><a href="https://leokravec69.github.io/lapkidoc/app/help.html" style="display:block;text-align:center;margin-top:14px;color:var(--accent);font-weight:650;text-decoration:none">📖 Как пользоваться</a></div>`;
+    <button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button><button class="btn ghost" style="margin-top:8px" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button><a href="https://lapkidoc.ru/app/help.html" style="display:block;text-align:center;margin-top:14px;color:var(--accent);font-weight:650;text-decoration:none">📖 Как пользоваться</a></div>`;
   const p=OB.pet;
   return `<div class="onbw" style="padding-top:10px"><h1 style="font-size:26px">Знакомимся!</h1><p class="lead">Остальное можно заполнить потом</p>
     <div class="species">${Object.keys(SPECIES).map(k=>`<button class="${p.species===k?'on':''}" onclick="obSpecies('${k}')"><span>${SPECIES[k].i}</span>${SPECIES[k].n}</button>`).join('')}</div>
@@ -653,7 +653,7 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
     <div class="actions"><button class="btn sec" onclick="backup()">Скачать копию</button><button class="btn ghost" onclick="document.getElementById('fileIn').click()">Восстановить из копии</button></div></div>
   <button class="btn ghost" style="color:var(--red);margin:6px 0" onclick="delPet()">Удалить питомца «${esc(p.name)}»</button>
   <button class="btn sec" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button>
-  <a href="https://leokravec69.github.io/lapkidoc/app/help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a><a href="https://lapkidoc.ru/privacy.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">Политика обработки персональных данных</a>
+  <a href="https://lapkidoc.ru/app/help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a><a href="https://lapkidoc.ru/privacy.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">Политика обработки персональных данных</a>
   <p class="note" style="text-align:center;padding:4px 20px">Интервалы в шаблонах ориентировочные — схему прививок и обработок уточняйте у ветеринара.</p>`}
 function delPet(){const p=P();if(!confirm('Удалить '+p.name+' и все записи? Это нельзя отменить.'))return;S.pets=S.pets.filter(x=>x.id!==p.id);S.current=S.pets[0]?.id||null;save();OB={step:0};tab='home';render()}
 
@@ -830,7 +830,7 @@ addEventListener('appinstalled',()=>{goal('app_installed');deferredPrompt=null;r
 if(STANDALONE){try{if(!localStorage.getItem('lapki-installed')){localStorage.setItem('lapki-installed','1');goal('app_installed')}}catch(e){}}
 function installBanner(){
   if(STANDALONE)return '';
-  if(location.protocol==='file:')return '<p class="note">Автономный файл. Для установки PWA откройте leokravec69.github.io/lapkidoc.</p>';
+  if(location.protocol==='file:')return '<p class="note">Автономный файл. Для установки PWA откройте lapkidoc.ru.</p>';
   return `<button type="button" class="inst" onclick="installApp()"><span class="ie">📲</span><span class="grow"><b>Установить приложение</b><span class="s">После первого запуска доступно без сети</span></span><span class="ib">Установить</span></button>`;
 }
 function installApp(){
