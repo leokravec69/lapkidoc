@@ -889,7 +889,7 @@ function showCard(){const s=shData(),sp=shSp();const aw=awSorted(s.awards);
   return `<div class="card shw"><h3>Выставки и награды</h3>
     <label>Участвуете в выставках?</label><div class="cats">${SHOW_ST.map(([k,l])=>`<button class="${s.st===k?'on':''}" onclick="setShowSt('${k}')">${l}</button>`).join('')}</div>
     ${s.st!=='no'?`<label style="margin-top:14px">Награды и титулы</label>
-    ${aw.length?aw.map(a=>{const ph=awPhotos(a);return `<div class="row tap" onclick="openAward('${a.id}')">${ph.length?`<img class="aw-th" src="${ph[0]}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',(a.city||a.event)].filter(Boolean).map(esc).join(' · ')}${ph.length>1?' · 📷 '+ph.length:''}</div></div><span class="chev">›</span></div>`}).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом и описание — фото сохранятся здесь.</div>`}
+    ${aw.length?aw.map(a=>{const ph=awPhotos(a);return `<div class="row tap" onclick="openAward('${a.id}')">${ph.length?`<img class="aw-th" src="${ph[0]}" alt="">`:'<div class="aw-ic">🏅</div>'}<div class="grow"><div class="t" style="white-space:normal">${esc(a.title)}</div><div class="s">${[a.date?fmt(a.date)+' '+a.date.slice(0,4):'',a.city?'Город: '+a.city:'',a.event?'Выставка: '+a.event:''].filter(Boolean).map(esc).join(' · ')}${ph.length>1?' · 📷 '+ph.length:''}</div></div><span class="chev">›</span></div>`}).join(''):`<div class="empty" style="padding:8px 4px">Пока наград нет. Добавьте диплом и описание — фото сохранятся здесь.</div>`}
     <button class="btn sec" style="margin-top:10px" onclick="openAward()">＋ Добавить награду</button>`:''}
     <button class="btn sec" style="margin-top:10px" onclick="shareAchievements()">📄 Поделиться достижениями</button>
     <label style="margin-top:14px">Что ${sp==='cat'?'вам и кошке':'вам и собаке'} интересно</label>
@@ -897,12 +897,13 @@ function showCard(){const s=shData(),sp=shSp();const aw=awSorted(s.awards);
     <p class="note" style="margin-top:8px">По интересам будем подбирать новости и мероприятия.</p></div>`}
 let AWD=null;
 function awPhotos(a){if(Array.isArray(a&&a.photos))return a.photos.filter(x=>typeof x==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(x));if(a&&typeof a.photo==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(a.photo))return [a.photo];return []}
-function openAward(id){const s=shData();const a=id?s.awards.find(x=>x.id===id):null;AWD=a?{...a,date:a.date||'',title:a.title||'',city:typeof a.city==='string'?a.city:(a.event||''),note:a.note||'',photos:awPhotos(a),photoIdx:0}:{id:'',date:today(),title:'',city:'',note:'',photos:[],photoIdx:0};delete AWD.photo;delete AWD.event;awSheet()}
-function awKeep(){const g=k=>document.getElementById('aw-'+k);if(!g('title'))return;AWD.date=g('date').value;AWD.title=g('title').value.trim();AWD.city=g('city').value.trim();AWD.note=g('note').value.trim()}
+function openAward(id){const s=shData();const a=id?s.awards.find(x=>x.id===id):null;AWD=a?{...a,date:a.date||'',title:a.title||'',city:typeof a.city==='string'?a.city:'',event:typeof a.event==='string'?a.event:'',note:a.note||'',photos:awPhotos(a),photoIdx:0}:{id:'',date:today(),title:'',city:'',event:'',note:'',photos:[],photoIdx:0};delete AWD.photo;awSheet()}
+function awKeep(){const g=k=>document.getElementById('aw-'+k);if(!g('title'))return;AWD.date=g('date').value;AWD.title=g('title').value.trim();AWD.city=g('city').value.trim();AWD.event=g('event').value.trim();AWD.note=g('note').value.trim()}
 function awSheet(){const sp=shSp();const photos=awPhotos(AWD),n=photos.length;const cur=Math.min(Math.max(0,AWD.photoIdx||0),Math.max(0,n-1));AWD.photoIdx=cur;
   sheet(`<h3>${AWD.id?'Награда':'Новая награда'}</h3>
     <label>Класс</label><input id="aw-title" list="aw-hints" value="${esc(AWD.title)}" placeholder="${sp==='cat'?'Котята, юниоры, открытый…':'Бэби, щенки, юниоры…'}"><datalist id="aw-hints">${(AW_CLASS[sp]||AW_CLASS.dog).map(h=>`<option value="${esc(h)}">`).join('')}</datalist>
     <div class="two"><div><label>Дата</label><input type="date" id="aw-date" value="${AWD.date||''}" max="${today()}"></div><div><label>Город</label><input id="aw-city" value="${esc(AWD.city)}" placeholder="Москва"></div></div>
+    <label>Выставка</label><input id="aw-event" value="${esc(AWD.event)}" placeholder="Евразия 2026">
     <label>Заметка</label><input id="aw-note" value="${esc(AWD.note)}" placeholder="Судья, оценка…">
     <label>Диплом и описание${n?' · '+n:''}</label>
     ${n?`<div class="aw-stage"><div class="aw-track" id="aw-track" onscroll="awCarouselScroll(this)">${photos.map((p,i)=>`<figure class="aw-slide"><img src="${p}" alt="Фото ${i+1}"><button type="button" class="aw-rm" onclick="awRemovePhoto(${i})" aria-label="Убрать фото ${i+1}">Убрать</button></figure>`).join('')}</div>${n>1?`<button type="button" class="aw-nav aw-prev" onclick="awStep(-1)" aria-label="Предыдущее фото">‹</button><button type="button" class="aw-nav aw-next" onclick="awStep(1)" aria-label="Следующее фото">›</button>`:''}</div>${n>1?`<div class="aw-dots" id="aw-dots">${photos.map((_,i)=>`<button type="button" aria-label="Фото ${i+1}" class="${i===cur?'on':''}" onclick="awSlideTo(${i})"></button>`).join('')}</div>`:''}<button class="btn ghost" style="margin-top:10px" onclick="awPickPhoto()">＋ Добавить фото</button><p class="note">Можно прикрепить фото диплома и фото с описанием. Листайте свайпом или стрелками.</p>`:`<button class="btn ghost" onclick="awPickPhoto()">📷 Добавить фото</button><p class="note">Добавьте фото диплома и описания — можно несколько файлов сразу.</p>`}
@@ -919,7 +920,7 @@ function awPickPhoto(){awKeep();if(!AWD)return;let i=document.getElementById('aw
       if(!added)return;AWD.photos=photos;AWD.photoIdx=photos.length-1;awSheet()}}
   i.click()}
 function saveAward(){awKeep();if(!AWD.title){toast('Укажите класс');return}const s=shData();const prev=JSON.parse(JSON.stringify(s.awards));
-  const item={id:AWD.id||uid(),date:AWD.date||'',title:AWD.title,city:(AWD.city||'').trim(),note:(AWD.note||'').trim(),photos:awPhotos(AWD).slice()};
+  const item={id:AWD.id||uid(),date:AWD.date||'',title:AWD.title,city:(AWD.city||'').trim(),event:(AWD.event||'').trim(),note:(AWD.note||'').trim(),photos:awPhotos(AWD).slice()};
   if(AWD.id){const i=s.awards.findIndex(x=>x.id===AWD.id);if(i<0){toast('Награда не найдена');return}s.awards[i]=item}else s.awards.push(item);
   if(item.photos.length&&healthStateBytes(S)>HEALTH_STATE_LIMIT){s.awards=prev;toast('Не хватает места: дневник с вложениями ограничен 2,5 МБ для общей синхронизации. Уберите старое фото или выберите фото меньше.');return}
   if(!save()){s.awards=prev;return}closeSheet();shRender();toast('Награда сохранена 🏆')}
@@ -999,10 +1000,13 @@ async function makeAchievementsPdf(pet){
   if(!awards.length){const ctx=page.ctx;ctx.fillStyle=muted;ctx.font=font(600,28);ctx.fillText('Достижения пока не добавлены',M+4,y+20)}
   for(const a of awards){
     const ctx=page.ctx;
-    const title=String(a.title||'Класс не указан'),city=String(a.city||a.event||'').trim(),note=String(a.note||'').trim();
-    ctx.font=font(500,24);let noteLines=note?pdfLines(ctx,note,W-M*2-40):[];
+    const title=String(a.title||'Класс не указан'),city=String(a.city||'').trim(),event=String(a.event||'').trim(),note=String(a.note||'').trim();
+    const meta=[city?'Город: '+city:'',event?'Выставка: '+event:''].filter(Boolean).join(' · ');
+    ctx.font=font(500,24);let metaLines=meta?pdfLines(ctx,meta,W-M*2-40):[];
+    if(metaLines.length>2){metaLines=metaLines.slice(0,2);metaLines[1]+='…'}
+    let noteLines=note?pdfLines(ctx,note,W-M*2-40):[];
     if(noteLines.length>5){noteLines=noteLines.slice(0,5);noteLines[4]+='…'}
-    const blockH=44+(city?34:0)+noteLines.length*34+26;
+    const blockH=44+metaLines.length*34+noteLines.length*34+26;
     if(y+blockH>bottom&&y>page.listY){pages.push(page);page=await newPage(true);y=page.listY}
     const ctx2=page.ctx,tx=M+34,dateText=pdfDateText(a.date||'');
     ctx2.fillStyle=theme;ctx2.beginPath();ctx2.arc(M+9,y+18,7,0,Math.PI*2);ctx2.fill();
@@ -1012,7 +1016,8 @@ async function makeAchievementsPdf(pet){
     while(ctx2.measureText(title).width>maxTitle&&titleSize>18){titleSize-=2;ctx2.font=font(700,titleSize)}
     ctx2.fillStyle=ink;ctx2.fillText(title,tx,y+26);
     let yy=y+26;
-    if(city){yy+=38;ctx2.fillStyle=muted;let cs=24;ctx2.font=font(500,cs);while(ctx2.measureText(city).width>W-M-tx&&cs>18){cs-=2;ctx2.font=font(500,cs)}ctx2.fillText(city,tx,yy)}
+    ctx2.font=font(500,24);ctx2.fillStyle=muted;
+    metaLines.forEach(line=>{yy+=34;ctx2.fillText(line,tx,yy)});
     ctx2.font=font(500,24);ctx2.fillStyle='#54473e';
     noteLines.forEach(line=>{yy+=34;ctx2.fillText(line,tx,yy)});
     y+=blockH;
@@ -1217,9 +1222,10 @@ function validateBackup(o){
         if(Array.isArray(out.photos))for(const ph of out.photos)if(typeof ph==='string'&&imageUriRe.test(ph))photos.push(ph);
         if(!photos.length&&typeof out.photo==='string'&&imageUriRe.test(out.photo))photos.push(out.photo);
         out.photos=photos;
-        if(!out.city&&typeof out.event==='string')out.city=out.event;
         for(const k of ['title','city','event','note'])if(out[k]!==undefined&&typeof out[k]!=='string')out[k]='';
-        delete out.photo;delete out.event;delete out.photoIdx;
+        if(typeof out.city!=='string')out.city='';
+        if(typeof out.event!=='string')out.event='';
+        delete out.photo;delete out.photoIdx;
         return out;
       }):[];
     }
