@@ -928,9 +928,6 @@ function delAward(){if(!confirm('Удалить эту награду?'))return;
 
 /* --- PDF «Достижения» --- */
 const PDF_W=1240,PDF_H=1754;
-function pdfRoundRect(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
-function pdfPaw(ctx,x,y,s,color){ctx.save();ctx.fillStyle=color;ctx.beginPath();ctx.ellipse(x+s*.5,y+s*.64,s*.30,s*.25,0,0,Math.PI*2);ctx.fill();[[.17,.43,.11,.15,-.32],[.38,.25,.12,.16,-.08],[.62,.25,.12,.16,.08],[.83,.43,.11,.15,.32]].forEach(([cx,cy,rx,ry,rot])=>{ctx.beginPath();ctx.ellipse(x+s*cx,y+s*cy,s*rx,s*ry,rot,0,Math.PI*2);ctx.fill()});ctx.restore()}
-function pdfLines(ctx,text,maxWidth){const out=[];for(const para of String(text||'').split(/\n/)){let line='';for(const word of para.split(/\s+/)){if(!word)continue;const test=line?line+' '+word:word;if(ctx.measureText(test).width<=maxWidth||!line)line=test;else{out.push(line);line=word}}if(line)out.push(line)}return out.length?out:['']}
 function pdfLoadImage(src){return new Promise((res,rej)=>{const im=new Image();im.onload=()=>res(im);im.onerror=rej;im.src=src})}
 function pdfDateText(s){if(!s||!/^\d{4}-\d{2}-\d{2}$/.test(s))return '';const d=parse(s);return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear()}
 function pdfJpegPages(images){
@@ -959,73 +956,64 @@ function pdfJpegPages(images){
   str(xref);
   return new Blob(chunks,{type:'application/pdf'});
 }
+let diplomaTemplatePromise=null;
+function loadDiplomaTemplate(){
+  if(!diplomaTemplatePromise)diplomaTemplatePromise=pdfLoadImage('diploma-template.jpg').catch(e=>{diplomaTemplatePromise=null;throw e});
+  return diplomaTemplatePromise;
+}
 async function makeAchievementsPdf(pet){
   if(document.fonts&&document.fonts.ready)try{await document.fonts.ready}catch(e){}
-  const theme=/^#[0-9a-f]{6}$/i.test(pet.theme||'')?pet.theme:THEMES[0][1];
-  const awards=awSorted(shData().awards),ink='#2b211a',muted='#7d6f64',paper='#fbf7f2',M=90,W=PDF_W,H=PDF_H,bottom=H-150;
+  const tpl=await loadDiplomaTemplate();
+  const W=1721,H=2434,M=0,ink='#2c2a22',muted='#5c4d35',label='#7b6842';
   const font=(w,s)=>`${w} ${s}px Manrope, system-ui, sans-serif`;
+  const awards=awSorted(shData().awards);
+  const fitSize=(ctx,text,maxWidth,weight,start,min)=>{let s=start;ctx.font=font(weight,s);while(ctx.measureText(text).width>maxWidth&&s>min){s-=1;ctx.font=font(weight,s)}return s};
+  const shortText=(ctx,text,maxWidth,weight,size)=>{ctx.font=font(weight,size);if(ctx.measureText(text).width<=maxWidth)return text;let t=text;while(t.length>1&&ctx.measureText(t+'…').width>maxWidth)t=t.slice(0,-1);return t.trimEnd()+'…'};
   const pages=[];
-  const newPage=async continuation=>{
-    const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d');
-    ctx.fillStyle=paper;ctx.fillRect(0,0,W,H);
-    if(continuation){
-      ctx.fillStyle=theme;ctx.fillRect(0,0,W,120);
-      pdfPaw(ctx,M,32,54,'#fff');
-      ctx.fillStyle='#fff';ctx.font=font(800,40);ctx.fillText('Лапки',M+72,72);
-      ctx.font=font(600,24);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Достижения · '+(pet.name||'питомец'),M+72,104);
-      return {canvas:c,ctx,listY:275};
-    }
-    ctx.fillStyle=theme;ctx.fillRect(0,0,W,210);
-    pdfPaw(ctx,M,54,92,'#fff');
-    ctx.fillStyle='#fff';ctx.font=font(800,72);ctx.fillText('Лапки',M+116,124);
-    ctx.font=font(600,26);ctx.fillStyle='rgba(255,255,255,.86)';ctx.fillText('Дневник питомца',M+118,166);
-    ctx.font=font(700,28);ctx.fillStyle='rgba(255,255,255,.9)';ctx.textAlign='right';ctx.fillText('Достижения',W-M,124);ctx.textAlign='left';
-    const fx=M,fy=260,fw=430,fh=520;
-    ctx.fillStyle='#fff';pdfRoundRect(ctx,fx,fy,fw,fh,32);ctx.fill();ctx.strokeStyle='rgba(43,33,26,.12)';ctx.lineWidth=2;ctx.stroke();
+  const totalPages=Math.max(1,Math.ceil(awards.length/6));
+  for(let pi=0;pi<totalPages;pi++){
+    const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
+    ctx.drawImage(tpl,0,0,W,H);
+    ctx.textAlign='center';ctx.fillStyle='#f3e1b6';ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=10;ctx.shadowOffsetY=2;ctx.font=font(800,52);ctx.fillText('ДОСТИЖЕНИЯ',W/2,452);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;ctx.textAlign='left';
+    const px=234,py=666,pw=400,ph=560;
     if(pet.photo){
-      try{const im=await pdfLoadImage(pet.photo);const pad=24,k=Math.min((fw-pad*2)/im.width,(fh-pad*2)/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,fx+(fw-dw)/2,fy+(fh-dh)/2,dw,dh)}catch(e){}
-    }else{ctx.save();ctx.globalAlpha=.16;pdfPaw(ctx,fx+fw/2-80,fy+fh/2-90,160,theme);ctx.restore()}
-    const tx=590;let ty=330;
-    ctx.fillStyle=ink;let nameSize=56;ctx.font=font(800,nameSize);
-    while(ctx.measureText(pet.name||'Питомец').width>W-M-tx&&nameSize>34){nameSize-=2;ctx.font=font(800,nameSize)}
-    ctx.fillText(pet.name||'Питомец',tx,ty);
-    const rows=[['Порода',pet.breed||'—'],['Пол',pet.sex||'—'],['Дата рождения',pet.birth?pdfDateText(pet.birth):'—'],['Возраст',pet.birth?age(pet.birth):'—']];
-    let ry=ty+82;
-    rows.forEach(([lab,val])=>{ctx.fillStyle=muted;ctx.font=font(600,22);ctx.fillText(lab,tx,ry);ctx.fillStyle=ink;let vs=32;ctx.font=font(600,vs);while(ctx.measureText(val).width>W-M-tx&&vs>22){vs-=2;ctx.font=font(600,vs)}ctx.fillText(val,tx,ry+38);ry+=100});
-    ctx.fillStyle=ink;ctx.font=font(800,38);ctx.fillText('Достижения и награды',M,860);
-    ctx.strokeStyle=theme;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(M,882);ctx.lineTo(M+110,882);ctx.stroke();
-    return {canvas:c,ctx,listY:940};
-  };
-  let page=await newPage(false);let y=page.listY;
-  if(!awards.length){const ctx=page.ctx;ctx.fillStyle=muted;ctx.font=font(600,28);ctx.fillText('Достижения пока не добавлены',M+4,y+20)}
-  for(const a of awards){
-    const ctx=page.ctx;
-    const title=String(a.title||'Класс не указан'),city=String(a.city||'').trim(),event=String(a.event||'').trim(),note=String(a.note||'').trim();
-    const meta=[city?'Город: '+city:'',event?'Выставка: '+event:''].filter(Boolean).join(' · ');
-    ctx.font=font(500,24);let metaLines=meta?pdfLines(ctx,meta,W-M*2-40):[];
-    if(metaLines.length>2){metaLines=metaLines.slice(0,2);metaLines[1]+='…'}
-    let noteLines=note?pdfLines(ctx,note,W-M*2-40):[];
-    if(noteLines.length>5){noteLines=noteLines.slice(0,5);noteLines[4]+='…'}
-    const blockH=44+metaLines.length*34+noteLines.length*34+26;
-    if(y+blockH>bottom&&y>page.listY){pages.push(page);page=await newPage(true);y=page.listY}
-    const ctx2=page.ctx,tx=M+34,dateText=pdfDateText(a.date||'');
-    ctx2.fillStyle=theme;ctx2.beginPath();ctx2.arc(M+9,y+18,7,0,Math.PI*2);ctx2.fill();
-    let dateW=0;
-    if(dateText){ctx2.font=font(600,23);ctx2.fillStyle=muted;ctx2.textAlign='right';ctx2.fillText(dateText,W-M,y+26);dateW=ctx2.measureText(dateText).width;ctx2.textAlign='left'}
-    const maxTitle=Math.max(120,W-M-tx-(dateW?dateW+30:0));let titleSize=30;ctx2.font=font(700,titleSize);
-    while(ctx2.measureText(title).width>maxTitle&&titleSize>18){titleSize-=2;ctx2.font=font(700,titleSize)}
-    ctx2.fillStyle=ink;ctx2.fillText(title,tx,y+26);
-    let yy=y+26;
-    ctx2.font=font(500,24);ctx2.fillStyle=muted;
-    metaLines.forEach(line=>{yy+=34;ctx2.fillText(line,tx,yy)});
-    ctx2.font=font(500,24);ctx2.fillStyle='#54473e';
-    noteLines.forEach(line=>{yy+=34;ctx2.fillText(line,tx,yy)});
-    y+=blockH;
+      try{const im=await pdfLoadImage(pet.photo);const k=Math.min(pw/im.width,ph/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,px+(pw-dw)/2,py+(ph-dh)/2,dw,dh)}catch(e){}
+    }
+    const fields=[
+      ['Кличка',pet.name||'Питомец'],
+      ['Порода',pet.breed||'—'],
+      ['Пол',pet.sex||'—'],
+      ['Дата рождения',pet.birth?pdfDateText(pet.birth)+(age(pet.birth)?' · '+age(pet.birth):''):'—']
+    ];
+    [777,900,1024,1150].forEach((ly,i)=>{
+      ctx.fillStyle=label;ctx.font=font(600,21);ctx.fillText(fields[i][0],734,ly-54);
+      const val=String(fields[i][1]||'—').trim()||'—';
+      const size=fitSize(ctx,val,1551-734,600,31,21);
+      const out=shortText(ctx,val,1551-734,600,size);
+      ctx.fillStyle=ink;ctx.fillText(out,734,ly-12);
+    });
+    const lineYs=[1386,1490,1595,1700,1804,1909];
+    const chunk=awards.slice(pi*6,pi*6+6);
+    if(pi===0&&!awards.length){
+      ctx.textAlign='center';ctx.fillStyle=label;ctx.font=font(500,28);ctx.fillText('Достижения пока не добавлены',W/2,1450);ctx.textAlign='left';
+    }
+    chunk.forEach((a,i)=>{
+      const ly=lineYs[i],title=String(a.title||'Класс не указан'),date=pdfDateText(a.date||'');
+      let ts=32;ctx.font=font(700,ts);while(ctx.measureText(title).width>900&&ts>20){ts-=1;ctx.font=font(700,ts)}
+      ctx.fillStyle=ink;ctx.fillText(title,170,ly-58);
+      if(date){ctx.textAlign='right';ctx.fillStyle=muted;ctx.font=font(600,25);ctx.fillText(date,1552,ly-58);ctx.textAlign='left'}
+      const meta=[a.city?'Город: '+a.city:'',a.event?'Выставка: '+a.event:'',a.note?String(a.note).trim():''].filter(Boolean).join(' · ');
+      if(meta){
+        const size=fitSize(ctx,meta,1552-170,500,26,16);
+        const out=shortText(ctx,meta,1552-170,500,size);
+        ctx.fillStyle='#54473a';ctx.fillText(out,170,ly-18);
+      }
+    });
+    if(totalPages>1){ctx.textAlign='center';ctx.fillStyle='#8a7a58';ctx.font=font(600,20);ctx.fillText((pi+1)+' / '+totalPages,1188,2280);ctx.textAlign='left'}
+    pages.push({canvas,ctx});
   }
-  pages.push(page);
-  pages.forEach((pg,i)=>{const ctx=pg.ctx;ctx.strokeStyle='rgba(43,33,26,.14)';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(M,H-120);ctx.lineTo(W-M,H-120);ctx.stroke();ctx.fillStyle=muted;ctx.font=font(500,22);ctx.textAlign='left';ctx.fillText('Лапки · дневник питомца · lapkidoc.ru',M,H-76);ctx.textAlign='right';ctx.fillText((i+1)+' / '+pages.length,W-M,H-76);ctx.textAlign='left'});
   const images=[];
-  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.88));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
+  for(const pg of pages){const blob=await new Promise(res=>pg.canvas.toBlob(res,'image/jpeg',.9));if(!blob)throw Error('jpeg');images.push({bytes:new Uint8Array(await blob.arrayBuffer()),w:pg.canvas.width,h:pg.canvas.height})}
   return pdfJpegPages(images);
 }
 async function shareAchievements(){
