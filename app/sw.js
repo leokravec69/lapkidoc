@@ -1,5 +1,5 @@
 'use strict';
-const CACHE='lapki-release-v17';
+const CACHE='lapki-release-v18';
 const root=new URL('./',self.registration.scope);
 const files=new Set(['','index.html','manifest.json','icon-180.png','icon-192.png','icon-512.png','icon-maskable.png','help.html','qr.png','diploma-template.jpg']);
 self.addEventListener('install',e=>e.waitUntil((async()=>{
