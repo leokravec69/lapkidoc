@@ -1156,8 +1156,9 @@ async function makeAchievementsPdf(pet){
   for(let pi=0;pi<totalPages;pi++){
     const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;const ctx=canvas.getContext('2d');
     ctx.drawImage(tpl,0,0,W,H);
-    ctx.textAlign='center';ctx.font='400 96px "Marck Script", "Manrope", cursive';ctx.fillStyle='#f4e2b5';ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fillText('Достижения',W/2,448);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
-    ctx.strokeStyle='#d9b56a';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2-240,490);ctx.bezierCurveTo(W/2-125,475,W/2-50,504,W/2,490);ctx.bezierCurveTo(W/2+50,475,W/2+130,504,W/2+240,486);ctx.stroke();ctx.textAlign='left';
+    ctx.textAlign='center';ctx.font='400 96px "Marck Script", "Manrope", cursive';ctx.fillStyle='#f4e2b5';ctx.shadowColor='rgba(0,0,0,.28)';ctx.shadowBlur=8;ctx.shadowOffsetY=2;ctx.fillText('Достижения',W/2,418);ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.font='600 25px Manrope, system-ui, sans-serif';ctx.fillStyle='#e7d2a1';ctx.fillText('по версии lapkidog.ru',W/2,472);
+    ctx.strokeStyle='#d9b56a';ctx.lineWidth=3;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(W/2-240,500);ctx.bezierCurveTo(W/2-125,486,W/2-50,512,W/2,500);ctx.bezierCurveTo(W/2+50,486,W/2+130,512,W/2+240,496);ctx.stroke();ctx.textAlign='left';
     const px=234,py=666,pw=400,ph=560;
     if(pet.photo){
       try{const im=await pdfLoadImage(pet.photo);const k=Math.min(pw/im.width,ph/im.height),dw=im.width*k,dh=im.height*k;ctx.drawImage(im,px+(pw-dw)/2,py+(ph-dh)/2,dw,dh)}catch(e){}
