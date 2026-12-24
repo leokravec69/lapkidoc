@@ -233,7 +233,7 @@ textarea{min-height:70px;resize:vertical}
 .note{font-size:13px;color:var(--muted);line-height:1.45}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
-.update-bar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:80;background:#124733;color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.25}
+.update-bar{position:fixed;left:12px;right:12px;bottom:calc(132px + env(safe-area-inset-bottom));z-index:10002;background:#124733;color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.25}
 .update-bar[hidden]{display:none}
 .update-bar button{background:#fff;color:#124733;border:0;border-radius:11px;padding:8px 11px;font:inherit;font-weight:750;flex:none}
 .app-meta{font-size:11px;color:var(--muted);text-align:center;padding:4px 10px 12px}
@@ -478,7 +478,7 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 <script>
 /* ============ СПРАВОЧНИКИ ============ */
 const KEY='lapki-v1';
-const APP_VERSION='25',APP_DATE='24.12.2026';
+const APP_VERSION='26',APP_DATE='24.12.2026';
 const CATS={
   vac:{n:'Прививка',i:'💉',c:'var(--vac)'},
   tick:{n:'Клещи/блохи',i:'🕷️',c:'var(--tick)'},
