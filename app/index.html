@@ -233,6 +233,10 @@ textarea{min-height:70px;resize:vertical}
 .note{font-size:13px;color:var(--muted);line-height:1.45}
 .toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:14px;font-size:14px;z-index:30;opacity:0;transition:.25s;pointer-events:none;white-space:nowrap}
 .toast.show{opacity:1}
+.update-bar{position:fixed;left:12px;right:12px;bottom:calc(78px + env(safe-area-inset-bottom));z-index:80;background:#124733;color:#fff;border-radius:16px;padding:10px 12px;display:flex;align-items:center;gap:10px;box-shadow:0 6px 24px rgba(0,0,0,.22);font-size:13px;line-height:1.25}
+.update-bar[hidden]{display:none}
+.update-bar button{background:#fff;color:#124733;border:0;border-radius:11px;padding:8px 11px;font:inherit;font-weight:750;flex:none}
+.app-meta{font-size:11px;color:var(--muted);text-align:center;padding:4px 10px 12px}
 svg.chart{width:100%;height:150px}
 .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
 .kv:last-child{border:0}.kv span{color:var(--muted)}
@@ -466,6 +470,7 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 </nav>
 <div class="mask" id="mask" onclick="if(event.target===this)closeSheet()"><div class="sheet" id="sheet"></div></div>
 <div class="toast" id="toast"></div>
+<div class="update-bar" id="update-bar" role="status" aria-live="polite" hidden><span id="update-text">Доступна новая версия «Лапок».</span><button type="button" onclick="applyUpdate()">Обновить</button></div>
 <input type="file" id="demoFileIn" accept=".json,application/json" hidden>
 <input type="file" id="fileIn" accept=".json,application/json" hidden>
 <input type="file" id="photoIn" accept="image/*" hidden>
@@ -473,6 +478,7 @@ h1,h2,h3,.app-brand a{letter-spacing:-.035em}
 <script>
 /* ============ СПРАВОЧНИКИ ============ */
 const KEY='lapki-v1';
+const APP_VERSION='25',APP_DATE='24.12.2026';
 const CATS={
   vac:{n:'Прививка',i:'💉',c:'var(--vac)'},
   tick:{n:'Клещи/блохи',i:'🕷️',c:'var(--tick)'},
@@ -1594,6 +1600,8 @@ function petV(){const p=P();const kv=(k,v)=>v?`<div class="kv"><span>${k}</span>
   <button class="btn ghost" style="color:var(--red);margin:6px 0" onclick="delPet()">Удалить питомца «${esc(p.name)}»</button>
   <button class="btn sec" onclick="document.getElementById('demoFileIn').click()">Импорт из старого дневника</button>
   <a href="help.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">📖 Инструкция</a><a href="/privacy.html" class="btn sec" style="display:block;text-align:center;text-decoration:none;margin:6px 0">Политика обработки персональных данных</a>
+  <button class="btn ghost" style="margin:6px 0" onclick="checkUpdates(true)">Проверить обновление</button>
+  <div class="app-meta">Лапки · версия ${APP_VERSION} · ${APP_DATE}</div>
   <p class="note" style="text-align:center;padding:4px 20px">Интервалы в шаблонах ориентировочные — схему прививок и обработок уточняйте у ветеринара.</p>`}
 function delPet(){const p=P();const shared=SHARES[p.id];if(!confirm('Удалить '+p.name+' и все записи? Это нельзя отменить.'+(shared?' Общий доступ для этого питомца будет закрыт, данные на сервере — удалены.':'')))return;if(shared){const isOwner=shared.role==='owner';const token=shared.token;delete SHARES[p.id];shareStoreSave();shareApi(isOwner?'/family':'/leave',{method:'DELETE',token}).catch(()=>{});}S.pets=S.pets.filter(x=>x.id!==p.id);S.current=S.pets[0]?.id||null;save();OB={step:0};tab='home';render()}
 
@@ -2859,7 +2867,30 @@ function shareInit(){
 }
 render();
 shareInit();
-if(location.protocol!=='file:'&&'serviceWorker' in navigator&&window.isSecureContext)navigator.serviceWorker.register('sw.js').catch(()=>{});
+let swReg=null,swReloading=false,swHadController=!!(navigator.serviceWorker&&navigator.serviceWorker.controller);
+function showUpdateBar(msg){const bar=document.getElementById('update-bar');if(!bar)return;if(msg)document.getElementById('update-text').textContent=msg;bar.hidden=false}
+function applyUpdate(){swReloading=true;const w=swReg&&swReg.waiting;if(w)w.postMessage({type:'SKIP_WAITING'});setTimeout(()=>location.reload(),350)}
+async function checkUpdates(manual){
+  let remote=null;
+  try{const r=await fetch('version.json?ts='+Date.now(),{cache:'no-store'});if(r.ok)remote=await r.json()}catch(e){}
+  if(remote&&String(remote.version)!==String(APP_VERSION)){showUpdateBar('Доступна новая версия «Лапок»: v'+remote.version+' · '+(remote.date||''));if(manual)toast('Доступна новая версия');return}
+  if(swReg){try{await swReg.update()}catch(e){}}
+  if(manual)toast(swReg&&swReg.waiting?'Доступна новая версия':'У вас последняя версия');
+}
+if(location.protocol!=='file:'&&'serviceWorker' in navigator&&window.isSecureContext){
+  navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{
+    swReg=reg;
+    reg.addEventListener('updatefound',()=>{const nw=reg.installing;if(!nw)return;nw.addEventListener('statechange',()=>{if(nw.state==='installed'&&navigator.serviceWorker.controller)showUpdateBar()})});
+    if(reg.waiting&&navigator.serviceWorker.controller)showUpdateBar();
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(swReloading){location.reload();return}if(swHadController)showUpdateBar();else swHadController=true});
+    const check=()=>{try{reg.update()}catch(e){}};
+    check();setInterval(check,30*60*1000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()});
+    window.addEventListener('online',()=>check());
+    checkUpdates();
+  }).catch(()=>{});
+}else{checkUpdates()}
+
 </script>
 <!-- lapki-feedback:start -->
 <div class="lp-fb-spacer" aria-hidden="true"></div>
